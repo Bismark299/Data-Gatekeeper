@@ -80,11 +80,51 @@ router.get("/stores/my", requireAuth, async (req, res) => {
   res.json(formatStore(store));
 });
 
+function normalizeWhatsappLink(raw?: string): { ok: true; value: string } | { ok: false; error: string } {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return { ok: true, value: "" };
+
+  // Allow plain Ghana/international phone numbers and convert to wa.me
+  const digits = trimmed.replace(/[\s+()-]/g, "");
+  if (/^0\d{9}$/.test(digits)) {
+    return { ok: true, value: `https://wa.me/233${digits.slice(1)}` };
+  }
+  if (/^233\d{9}$/.test(digits)) {
+    return { ok: true, value: `https://wa.me/${digits}` };
+  }
+
+  // Otherwise require a valid https WhatsApp URL
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const u = new URL(withScheme);
+    if (u.protocol !== "https:" && u.protocol !== "http:") {
+      return { ok: false, error: "WhatsApp link must be a valid https URL or phone number" };
+    }
+    const host = u.hostname.toLowerCase();
+    const allowedHosts = new Set([
+      "wa.me",
+      "www.wa.me",
+      "whatsapp.com",
+      "www.whatsapp.com",
+      "chat.whatsapp.com",
+      "api.whatsapp.com",
+    ]);
+    if (!allowedHosts.has(host)) {
+      return { ok: false, error: "Please enter a valid WhatsApp link (wa.me or whatsapp.com) or 10-digit number" };
+    }
+    u.protocol = "https:";
+    return { ok: true, value: u.toString() };
+  } catch {
+    return { ok: false, error: "Please enter a valid WhatsApp link or 10-digit phone number" };
+  }
+}
+
 const CreateStoreBody = z.object({
   name: z.string().min(2).max(80),
   description: z.string().max(300).optional(),
   colorTheme: z.enum(["yellow", "red", "blue", "green", "purple", "orange", "teal"]).optional(),
   slug: z.string().min(2).max(40).regex(/^[a-z0-9-]+$/).optional(),
+  whatsappLink: z.string().max(300).optional(),
 });
 
 router.post("/stores", requireAuth, async (req, res) => {
@@ -94,7 +134,10 @@ router.post("/stores", requireAuth, async (req, res) => {
   const existing = await db.select({ id: storesTable.id }).from(storesTable).where(eq(storesTable.userId, req.session.userId!));
   if (existing.length > 0) { res.status(409).json({ error: "You already have a store" }); return; }
 
-  const { name, description, colorTheme, slug: customSlug } = parsed.data;
+  const { name, description, colorTheme, slug: customSlug, whatsappLink } = parsed.data;
+  const wa = normalizeWhatsappLink(whatsappLink);
+  if (!wa.ok) { res.status(400).json({ error: wa.error }); return; }
+
   let slug = customSlug ?? slugify(name);
 
   // Ensure slug uniqueness
@@ -107,6 +150,7 @@ router.post("/stores", requireAuth, async (req, res) => {
     slug,
     description: description ?? "",
     colorTheme: colorTheme ?? "blue",
+    whatsappLink: wa.value,
   }).returning();
 
   res.status(201).json(formatStore(store));
@@ -116,6 +160,7 @@ const UpdateStoreBody = z.object({
   name: z.string().min(2).max(80).optional(),
   description: z.string().max(300).optional(),
   colorTheme: z.enum(["yellow", "red", "blue", "green", "purple", "orange", "teal"]).optional(),
+  whatsappLink: z.string().max(300).optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -126,7 +171,14 @@ router.put("/stores/my", requireAuth, async (req, res) => {
   const [store] = await db.select().from(storesTable).where(eq(storesTable.userId, req.session.userId!));
   if (!store) { res.status(404).json({ error: "No store found" }); return; }
 
-  const [updated] = await db.update(storesTable).set(parsed.data).where(eq(storesTable.id, store.id)).returning();
+  const updateData = { ...parsed.data };
+  if (updateData.whatsappLink !== undefined) {
+    const wa = normalizeWhatsappLink(updateData.whatsappLink);
+    if (!wa.ok) { res.status(400).json({ error: wa.error }); return; }
+    updateData.whatsappLink = wa.value;
+  }
+
+  const [updated] = await db.update(storesTable).set(updateData).where(eq(storesTable.id, store.id)).returning();
   res.json(formatStore(updated));
 });
 
@@ -508,6 +560,7 @@ router.get("/s/:slug", async (req, res) => {
       slug: store.slug,
       description: store.description,
       colorTheme: store.colorTheme,
+      whatsappLink: store.whatsappLink ?? "",
     },
     bundles: rows.map(r => formatStoreBundle(r.store_bundles, r.bundles)),
   });

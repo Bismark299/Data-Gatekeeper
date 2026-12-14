@@ -19,7 +19,7 @@ export interface Paged<T> { total: number; page: number; pageSize: number; data:
 
 export interface Store {
   id: number; userId: number; name: string; slug: string;
-  description: string; colorTheme: string; isActive: boolean;
+  description: string; colorTheme: string; whatsappLink?: string; isActive: boolean;
   profitBalance: number;
   momoNetwork: string | null; momoNumber: string | null; momoName: string | null;
   createdAt: string; updatedAt: string;
@@ -46,7 +46,7 @@ export interface StoreWithdrawal {
   autoMessage?: "sent" | "processing" | "awaiting_admin";
 }
 export interface PublicStore {
-  store: { id: number; name: string; slug: string; description: string; colorTheme: string; };
+  store: { id: number; name: string; slug: string; description: string; colorTheme: string; whatsappLink?: string; };
   bundles: StoreBundle[];
 }
 export interface MyOrder {
@@ -56,9 +56,9 @@ export interface MyOrder {
 
 export const storeApi = {
   getMyStore: () => request<Store | null>("GET", "/stores/my"),
-  createStore: (data: { name: string; description?: string; colorTheme?: string; slug?: string }) =>
+  createStore: (data: { name: string; description?: string; colorTheme?: string; slug?: string; whatsappLink?: string }) =>
     request<Store>("POST", "/stores", data),
-  updateStore: (data: Partial<Pick<Store, "name" | "description" | "colorTheme" | "isActive">>) =>
+  updateStore: (data: Partial<Pick<Store, "name" | "description" | "colorTheme" | "whatsappLink" | "isActive">>) =>
     request<Store>("PUT", "/stores/my", data),
   getBundles: () => request<StoreBundle[]>("GET", "/stores/my/bundles"),
   addBundle: (data: { bundleId: number; sellingPrice: number }) =>

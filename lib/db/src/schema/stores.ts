@@ -10,6 +10,7 @@ export const storesTable = pgTable("stores", {
   slug: text("slug").notNull().unique(),
   description: text("description").notNull().default(""),
   colorTheme: text("color_theme").notNull().default("blue"),
+  whatsappLink: text("whatsapp_link").notNull().default(""),
   isActive: boolean("is_active").notNull().default(true),
   profitBalance: numeric("profit_balance", { precision: 12, scale: 2 }).notNull().default("0.00"),
   momoNetwork: text("momo_network"),

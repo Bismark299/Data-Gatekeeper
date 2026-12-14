@@ -126,6 +126,7 @@ function CreateStoreForm({ onCreated }: { onCreated: (s: Store) => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [whatsappLink, setWhatsappLink] = useState("");
   const [colorTheme, setColorTheme] = useState("blue");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
@@ -139,7 +140,7 @@ function CreateStoreForm({ onCreated }: { onCreated: (s: Store) => void }) {
   }, [name, slugEdited]);
 
   const create = useMutation({
-    mutationFn: () => storeApi.createStore({ name, description, colorTheme, slug: slug || undefined }),
+    mutationFn: () => storeApi.createStore({ name, description, colorTheme, slug: slug || undefined, whatsappLink: whatsappLink.trim() || undefined }),
     onSuccess: (s) => { qc.invalidateQueries({ queryKey: ["myStore"] }); onCreated(s); },
   });
 
@@ -182,6 +183,18 @@ function CreateStoreForm({ onCreated }: { onCreated: (s: Store) => void }) {
           <div>
             <Label htmlFor="store-desc" className="text-sm font-semibold mb-1.5 block">Description <span className="font-normal text-muted-foreground">(optional)</span></Label>
             <Textarea id="store-desc" placeholder="Tell customers what makes your store special…" value={description} onChange={e => setDescription(e.target.value)} rows={2} className="resize-none" />
+          </div>
+
+          <div>
+            <Label htmlFor="store-whatsapp" className="text-sm font-semibold mb-1.5 block">WhatsApp Link or Number <span className="font-normal text-muted-foreground">(optional)</span></Label>
+            <Input
+              id="store-whatsapp"
+              placeholder="e.g. https://wa.me/233244123456 or 0244123456"
+              value={whatsappLink}
+              onChange={e => setWhatsappLink(e.target.value)}
+              className="h-11"
+            />
+            <p className="text-xs text-muted-foreground mt-1">Shown on your public storefront so buyers can reach you on WhatsApp.</p>
           </div>
 
           <div>
@@ -1445,12 +1458,16 @@ function SettingsTab({ store }: { store: Store }) {
   const qc = useQueryClient();
   const [name, setName] = useState(store.name);
   const [description, setDescription] = useState(store.description);
+  const [whatsappLink, setWhatsappLink] = useState(store.whatsappLink ?? "");
   const [colorTheme, setColorTheme] = useState(store.colorTheme);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
   const update = useMutation({
-    mutationFn: () => storeApi.updateStore({ name, description, colorTheme }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["myStore"] }),
+    mutationFn: () => storeApi.updateStore({ name, description, colorTheme, whatsappLink: whatsappLink.trim() }),
+    onSuccess: (updated) => {
+      setWhatsappLink(updated.whatsappLink ?? "");
+      qc.invalidateQueries({ queryKey: ["myStore"] });
+    },
   });
 
   const storeUrl = `${window.location.origin}/s/${store.slug}`;
@@ -1487,6 +1504,19 @@ function SettingsTab({ store }: { store: Store }) {
         <div>
           <Label className="text-sm font-semibold mb-1.5 block">Description</Label>
           <Textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="resize-none" />
+        </div>
+        <div>
+          <Label className="text-sm font-semibold mb-1.5 block">WhatsApp Link or Number <span className="font-normal text-muted-foreground">(optional)</span></Label>
+          <Input
+            placeholder="https://wa.me/233244123456 or 0244123456"
+            value={whatsappLink}
+            onChange={e => setWhatsappLink(e.target.value)}
+            className="h-10"
+            data-testid="input-store-whatsapp"
+          />
+          <p className="text-xs text-muted-foreground mt-1">
+            Paste a WhatsApp link (wa.me, group, or channel) or a 10-digit Ghana number. Leave blank to hide.
+          </p>
         </div>
         <div>
           <Label className="text-sm font-semibold mb-2 block">Color Theme</Label>
