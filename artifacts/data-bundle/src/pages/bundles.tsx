@@ -16,7 +16,7 @@ import {
 import { Label } from "@/components/ui/label";
 import {
   ShoppingCart, Wifi, List, X, CheckCircle2, AlertCircle, Loader2,
-  Wallet, BadgeCheck, ArrowRight, Sparkles,
+  Wallet, Sparkles,
 } from "lucide-react";
 import { BundleCard, BundleCardMini, NETWORK_LABELS, type NetworkKey } from "@/components/BundleCard";
 import { storeApi } from "@/lib/storeApi";
@@ -276,7 +276,7 @@ const NETWORK_TAB_ACTIVE: Record<string, React.CSSProperties> = {
 const VALID_NETWORKS = new Set<Network>(["mtn", "telecel", "at-ishare", "at-bigtime"]);
 
 export default function Bundles() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { addItem } = useCart();
   const [, setLocation] = useLocation();
   const [activeNetwork, setActiveNetwork] = useState<Network>(() => {
@@ -287,7 +287,6 @@ export default function Bundles() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [showDialog, setShowDialog] = useState(false);
   const [showBulk, setShowBulk] = useState(() => new URLSearchParams(window.location.search).get("bulk") === "1");
-  const isAdmin = user?.role === "admin";
 
   const { data: wallet } = useGetWalletBalance({ query: { enabled: isAuthenticated } } as any);
 
@@ -420,26 +419,6 @@ export default function Bundles() {
             )}
           </div>
         </section>
-
-        {/* Inline Verify-a-Number Shortcut */}
-        {isAuthenticated && !isAdmin && (
-          <Link href="/verify-numbers">
-            <div className="group bg-card hover:bg-muted/40 border border-border rounded-2xl px-4 py-3.5 flex items-center justify-between gap-4 transition-all cursor-pointer shadow-xs">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-                  <BadgeCheck className="w-5 h-5" />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-foreground">Verify a number first</div>
-                  <div className="text-xs text-muted-foreground truncate">
-                    Submit unverified numbers or upload an Excel sheet for admin verification before ordering.
-                  </div>
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0" />
-            </div>
-          </Link>
-        )}
 
         {/* Live Delivery Speed Card for active network */}
         {isAuthenticated && <DeliverySpeedCard network={activeNetwork} compact />}
