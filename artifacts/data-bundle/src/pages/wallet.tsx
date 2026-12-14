@@ -14,6 +14,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Navbar } from "@/components/Navbar";
+import { AnnouncementBar, WhatsAppFloat } from "@/components/AnnouncementBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Wallet, ArrowDownCircle, Copy, CheckCircle2, Clock, XCircle,
   RefreshCw, Loader2, ChevronLeft, ChevronRight, CreditCard, Smartphone,
+  TrendingUp, TrendingDown, RotateCcw,
 } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -31,17 +33,32 @@ const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
 
 interface DepositsPage { total: number; page: number; pageSize: number; data: Deposit[]; }
 interface LedgerPage { total: number; page: number; pageSize: number; data: WalletLedgerEntry[]; }
+interface WalletSummary {
+  balance: number;
+  deposited: number;
+  depositCount: number;
+  spent: number;
+  spentCount: number;
+  refunds: number;
+  refundCount: number;
+  expectedBalance: number;
+}
 
 async function fetchDepositsPage(page: number, pageSize: number): Promise<DepositsPage> {
   const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) }).toString();
-  const res = await fetch(`/api/deposits?${qs}`, { credentials: "include" });
+  const res = await fetch(`/api/wallet/deposits?${qs}`, { credentials: "include" });
   if (!res.ok) throw new Error("Failed to fetch deposits");
   return res.json();
 }
 async function fetchLedgerPage(page: number, pageSize: number): Promise<LedgerPage> {
   const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) }).toString();
-  const res = await fetch(`/api/ledger?${qs}`, { credentials: "include" });
+  const res = await fetch(`/api/wallet/ledger?${qs}`, { credentials: "include" });
   if (!res.ok) throw new Error("Failed to fetch ledger");
+  return res.json();
+}
+async function fetchWalletSummary(): Promise<WalletSummary> {
+  const res = await fetch("/api/wallet/summary", { credentials: "include" });
+  if (!res.ok) throw new Error("Failed to fetch wallet summary");
   return res.json();
 }
 
@@ -61,11 +78,7 @@ function WalletContent() {
   const [autoVerifying, setAutoVerifying]   = useState(false);
   const [manualVerifying, setManualVerifying] = useState(false);
 
-  // Transaction history tabs: "activity" = full wallet ledger (deposits,
-  // purchases, refunds), "deposits" = deposit records incl. pending/rejected.
   const [historyTab, setHistoryTab] = useState<"activity" | "deposits">("activity");
-
-  // Pagination (server-driven, per tab)
   const [page, setPage]         = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -75,6 +88,11 @@ function WalletContent() {
   const { data: wallet, isLoading: balanceLoading } = useGetWalletBalance(
     { query: { refetchInterval: 12_000 } } as any,
   );
+  const summaryQuery = useQuery<WalletSummary>({
+    queryKey: ["wallet-summary"],
+    queryFn: fetchWalletSummary,
+    refetchInterval: 15_000,
+  });
   const { data: momoInfo }  = useGetMomoInfo();
   const initPaystack        = useInitializePaystackDeposit();
   const claimMomo           = useClaimMomoDeposit();
@@ -96,15 +114,11 @@ function WalletContent() {
 
   const invalidate = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: getGetWalletBalanceQueryKey() });
+    queryClient.invalidateQueries({ queryKey: ["wallet-summary"] });
     queryClient.invalidateQueries({ queryKey: getListDepositsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetWalletLedgerQueryKey() });
   }, [queryClient]);
 
-  // Auto-verify when Paystack redirects back with ?paystack_ref=...
-  // Paystack (especially Mobile Money) often hasn't settled the charge to
-  // "success" at the moment it redirects back, so a single verify call would
-  // wrongly look like a failed transaction. We poll a few times — giving the
-  // webhook + Paystack settlement time — before falling back to the manual dialog.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const ref = params.get("paystack_ref");
@@ -115,8 +129,8 @@ function WalletContent() {
     let cancelled = false;
     let attempt = 0;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    const MAX_ATTEMPTS = 10;   // ~ up to 10 tries
-    const DELAY_MS = 4000;     // 4s apart → ~40s settlement window
+    const MAX_ATTEMPTS = 10;
+    const DELAY_MS = 4000;
 
     const attemptVerify = () => {
       if (cancelled) return;
@@ -206,11 +220,13 @@ function WalletContent() {
     navigator.clipboard.writeText(text).then(() => toast({ title: `${label} copied!` }));
   };
 
-  // Pagination logic (server-driven, per tab)
   const pagedDeposits = historyTab === "deposits" ? (depositsQuery.data?.data ?? []) : [];
   const pagedLedger   = historyTab === "activity" ? (ledgerQuery.data?.data ?? []) : [];
   const totalRows  = (historyTab === "activity" ? ledgerQuery.data?.total : depositsQuery.data?.total) ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+
+  const summary = summaryQuery.data;
+  const liveBalance = Number(wallet?.balance ?? summary?.balance ?? 0);
 
   const ledgerLabel = (source: string, type: string) => {
     switch (source) {
@@ -230,20 +246,21 @@ function WalletContent() {
   };
 
   const statusIcon = (s: string) => {
-    if (s === "completed") return <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />;
+    if (s === "completed") return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />;
     if (s === "rejected")  return <XCircle      className="w-3.5 h-3.5 text-red-500" />;
-    return                        <Clock         className="w-3.5 h-3.5 text-yellow-500" />;
+    return                        <Clock         className="w-3.5 h-3.5 text-amber-500" />;
   };
   const statusColor = (s: string) => {
-    if (s === "completed") return "bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400";
-    if (s === "rejected")  return "bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-400";
-    return "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-400";
+    if (s === "completed") return "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300";
+    if (s === "rejected")  return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300";
+    return "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300";
   };
   const methodLabel = (m: string) => m === "paystack" ? "Paystack" : m === "momo" ? "Mobile Money" : m.replace(/_/g, " ");
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-slate-50/70 dark:bg-background pb-16">
       <Navbar />
+      <AnnouncementBar />
 
       {autoVerifying && (
         <div className="bg-primary/10 border-b border-primary/20 px-4 py-3 flex items-center justify-center gap-2 text-sm text-primary font-medium">
@@ -252,46 +269,141 @@ function WalletContent() {
         </div>
       )}
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
 
-        {/* Balance card */}
-        <div className="bg-gradient-to-br from-primary via-primary to-blue-800 rounded-2xl p-7 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        {/* Page title + refresh */}
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-2 opacity-80">
-              <Wallet className="w-5 h-5" />
-              <span className="text-sm font-medium">Available Balance</span>
-            </div>
-            {balanceLoading ? (
-              <div className="h-12 w-36 bg-white/20 animate-pulse rounded-xl" />
-            ) : (
-              <div className="text-5xl font-extrabold tracking-tight">
-                GH₵{Number(wallet?.balance ?? 0).toFixed(2)}
-              </div>
-            )}
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">Wallet &amp; Deposits</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Fund your account and track every cedi in and out</p>
           </div>
-          <div className="text-sm text-white/70 sm:text-right">
-            <div className="font-semibold text-white mb-1">Fund your wallet below</div>
-            <div>Use Paystack or send MoMo directly</div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={invalidate}
+            className="gap-1.5 rounded-xl"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Refresh
+          </Button>
+        </div>
+
+        {/* Deep Navy Wallet Balance Hero Card */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f2347] via-[#153463] to-[#0c1b36] p-7 sm:p-8 text-white shadow-xl">
+          <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-amber-400/10 blur-2xl" />
+          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-amber-300 mb-2">
+                <Wallet className="w-4 h-4" />
+                Wallet Balance
+              </div>
+              {balanceLoading ? (
+                <div className="h-12 w-44 bg-white/15 animate-pulse rounded-xl" />
+              ) : (
+                <div className="text-4xl sm:text-5xl font-black tracking-tight">
+                  GH₵{liveBalance.toFixed(2)}
+                </div>
+              )}
+            </div>
+            <div className="text-xs sm:text-sm text-slate-300 sm:text-right">
+              <div className="font-bold text-white mb-0.5">Instant funding available</div>
+              <div>Top up via Paystack or direct MoMo transfer below</div>
+            </div>
+          </div>
+        </section>
+
+        {/* Color-Coded Summary Cards (Deposited / Spent / Refunds) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-card border border-border rounded-2xl p-5 shadow-xs">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Deposited</span>
+              <span className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <TrendingUp className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              GH₵{(summary?.deposited ?? 0).toFixed(2)}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">
+              {summary?.depositCount ?? 0} deposit{(summary?.depositCount ?? 0) !== 1 ? "s" : ""}
+            </div>
+          </div>
+
+          <div className="bg-card border border-border rounded-2xl p-5 shadow-xs">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Spent</span>
+              <span className="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                <TrendingDown className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
+              GH₵{(summary?.spent ?? 0).toFixed(2)}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">
+              {summary?.spentCount ?? 0} purchase{(summary?.spentCount ?? 0) !== 1 ? "s" : ""}
+            </div>
+          </div>
+
+          <div className="bg-card border border-border rounded-2xl p-5 shadow-xs">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Refunds</span>
+              <span className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                <RotateCcw className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="text-2xl font-black text-purple-600 dark:text-purple-400">
+              GH₵{(summary?.refunds ?? 0).toFixed(2)}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">
+              {summary?.refundCount ?? 0} refund{(summary?.refundCount ?? 0) !== 1 ? "s" : ""}
+            </div>
           </div>
         </div>
+
+        {/* Balance Breakdown */}
+        {summary && (
+          <div className="bg-card border border-border rounded-2xl p-5 shadow-xs space-y-2.5 text-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">
+              Balance Breakdown
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Deposited</span>
+              <span className="font-bold text-emerald-600 dark:text-emerald-400">+ GH₵{summary.deposited.toFixed(2)}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Spent</span>
+              <span className="font-bold text-rose-600 dark:text-rose-400">- GH₵{summary.spent.toFixed(2)}</span>
+            </div>
+            {summary.refunds > 0 && (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Refunds</span>
+                <span className="font-bold text-purple-600 dark:text-purple-400">+ GH₵{summary.refunds.toFixed(2)}</span>
+              </div>
+            )}
+            <div className="flex items-center justify-between pt-2.5 border-t border-border font-extrabold text-foreground">
+              <span>Actual Balance</span>
+              <span>GH₵{liveBalance.toFixed(2)}</span>
+            </div>
+          </div>
+        )}
 
         {/* ─── Deposit methods — inline, side by side ─── */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
           {/* Paystack card */}
-          <div className="bg-card border border-border rounded-2xl p-6 flex flex-col gap-5">
+          <div className="bg-card border border-border rounded-3xl p-6 flex flex-col gap-5 shadow-xs">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center shrink-0">
-                <CreditCard className="w-5 h-5 text-blue-600" />
+              <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center shrink-0">
+                <CreditCard className="w-5 h-5 text-blue-600 dark:text-blue-400" />
               </div>
               <div>
-                <h2 className="font-bold text-foreground">Pay with Paystack</h2>
+                <h2 className="font-extrabold text-foreground">Pay with Paystack</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">Card · Bank transfer · Mobile money</p>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs">Amount (GH₵)</Label>
+              <Label className="text-xs font-semibold">Amount (GH₵)</Label>
               <Input
                 type="number"
                 min="1"
@@ -299,7 +411,7 @@ function WalletContent() {
                 placeholder="Enter amount"
                 value={paystackAmount}
                 onChange={e => setPaystackAmount(e.target.value)}
-                className="text-base font-semibold"
+                className="text-base font-bold rounded-xl"
                 data-testid="input-paystack-amount"
               />
               <div className="flex flex-wrap gap-1.5 pt-1">
@@ -307,9 +419,9 @@ function WalletContent() {
                   <button
                     key={a}
                     onClick={() => setPaystackAmount(String(a))}
-                    className={`px-2.5 py-1 text-xs rounded-lg border font-semibold transition-colors ${
+                    className={`px-3 py-1.5 text-xs rounded-xl border font-bold transition-colors cursor-pointer ${
                       paystackAmount === String(a)
-                        ? "bg-primary text-primary-foreground border-primary"
+                        ? "bg-[#0f1f3d] text-white border-[#0f1f3d]"
                         : "border-border hover:border-primary hover:text-primary"
                     }`}
                     data-testid={`quick-amount-${a}`}
@@ -321,16 +433,16 @@ function WalletContent() {
             </div>
 
             {paystackAmount && parseFloat(paystackAmount) >= 1 && (
-              <div className="text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
+              <div className="text-xs text-muted-foreground bg-muted/50 rounded-xl px-3.5 py-2.5">
                 2% processing fee applies · You will be charged{" "}
-                <span className="font-semibold text-foreground">
+                <span className="font-bold text-foreground">
                   GH₵{(parseFloat(paystackAmount) * 1.02).toFixed(2)}
                 </span>
               </div>
             )}
 
             <Button
-              className="w-full"
+              className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
               onClick={handlePaystackPay}
               disabled={initPaystack.isPending || !paystackAmount}
               data-testid="button-paystack-pay"
@@ -344,23 +456,22 @@ function WalletContent() {
           </div>
 
           {/* MoMo card */}
-          <div className="bg-card border border-border rounded-2xl p-6 flex flex-col gap-5">
+          <div className="bg-card border border-border rounded-3xl p-6 flex flex-col gap-5 shadow-xs">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center shrink-0">
-                <Smartphone className="w-5 h-5 text-yellow-600" />
+              <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0">
+                <Smartphone className="w-5 h-5 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
-                <h2 className="font-bold text-foreground">Mobile Money (MoMo)</h2>
+                <h2 className="font-extrabold text-foreground">Mobile Money (MoMo)</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">Send directly — wallet credited automatically</p>
               </div>
             </div>
 
-            {/* Payment details */}
-            <div className="rounded-xl border border-border overflow-hidden divide-y divide-border">
+            <div className="rounded-2xl border border-border overflow-hidden divide-y divide-border">
               <div className="flex items-center justify-between px-4 py-3 bg-muted/40">
                 <div>
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-0.5">Send MoMo to</div>
-                  <div className="text-xl font-bold tracking-wider text-foreground">
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold mb-0.5">Send MoMo to</div>
+                  <div className="text-xl font-black tracking-wider text-foreground">
                     {momoInfo?.momoNumber ?? "—"}
                   </div>
                   {momoInfo?.momoName && (
@@ -373,8 +484,8 @@ function WalletContent() {
               </div>
               <div className="flex items-center justify-between px-4 py-3 bg-primary/5">
                 <div>
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium mb-0.5">Your reference code</div>
-                  <div className="text-xl font-bold tracking-wider text-primary">
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold mb-0.5">Your reference code</div>
+                  <div className="text-xl font-black tracking-wider text-primary">
                     {momoInfo?.referenceCode ?? "—"}
                   </div>
                 </div>
@@ -384,44 +495,36 @@ function WalletContent() {
               </div>
             </div>
 
-            {/* Step-by-step guidelines */}
-            <div className="rounded-xl bg-muted/40 border border-border px-4 py-4 space-y-3">
+            <div className="rounded-2xl bg-muted/40 border border-border px-4 py-4 space-y-3">
               <div className="text-xs font-bold text-foreground uppercase tracking-wide">How to deposit via MoMo</div>
-              <ol className="space-y-2.5 text-xs text-muted-foreground">
+              <ol className="space-y-2 text-xs text-muted-foreground">
                 <li className="flex gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">1</span>
+                  <span className="w-5 h-5 rounded-full bg-[#0f1f3d] text-amber-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">1</span>
                   <span>Open your MTN Mobile Money app or dial <strong className="text-foreground">*170#</strong>.</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">2</span>
+                  <span className="w-5 h-5 rounded-full bg-[#0f1f3d] text-amber-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">2</span>
                   <span>Select <strong className="text-foreground">Transfer Money → To MoMo Number</strong>, then enter the number above.</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">3</span>
+                  <span className="w-5 h-5 rounded-full bg-[#0f1f3d] text-amber-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">3</span>
                   <span>Enter the amount you wish to deposit.</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">4</span>
-                  <span>When prompted for a reference / note, enter your code: <strong className="text-primary font-mono">{momoInfo?.referenceCode ?? "…"}</strong>. This ensures instant automatic crediting.</span>
+                  <span className="w-5 h-5 rounded-full bg-[#0f1f3d] text-amber-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">4</span>
+                  <span>Enter your code as reference: <strong className="text-primary font-mono">{momoInfo?.referenceCode ?? "…"}</strong> for automatic crediting.</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">5</span>
-                  <span>Confirm the transaction and your wallet will be credited <strong className="text-foreground">within minutes</strong>.</span>
+                  <span className="w-5 h-5 rounded-full bg-[#0f1f3d] text-amber-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">5</span>
+                  <span>Confirm and your wallet will be credited <strong className="text-foreground">within minutes</strong>.</span>
                 </li>
               </ol>
-              <div className="flex items-start gap-2 pt-1 border-t border-border mt-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-green-500 mt-0.5 shrink-0" />
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Deposits are processed automatically once your reference code is detected. If you are sending on behalf of a customer, always use your own reference code.
-                </p>
-              </div>
             </div>
 
-            {/* Claim section — always visible */}
-            <div className="rounded-xl border border-dashed border-border px-4 py-4 space-y-3">
+            <div className="rounded-2xl border border-dashed border-border px-4 py-4 space-y-3">
               <div>
                 <div className="text-xs font-bold text-foreground">Didn't include your reference code?</div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">Enter the MoMo transaction ID from your SMS receipt and we'll match the payment to your account.</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">Enter the MoMo transaction ID from your SMS receipt to claim your deposit.</div>
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Transaction ID</Label>
@@ -430,10 +533,10 @@ function WalletContent() {
                     placeholder="e.g. MP250507123456"
                     value={claimTxId}
                     onChange={e => setClaimTxId(e.target.value)}
-                    className="h-9 text-sm font-mono"
+                    className="h-9 text-sm font-mono rounded-xl"
                     data-testid="input-claim-txid"
                   />
-                  <Button size="sm" className="shrink-0 h-9 px-4" onClick={handleMomoClaim} disabled={claimMomo.isPending || !claimTxId.trim()} data-testid="button-submit-claim">
+                  <Button size="sm" className="shrink-0 h-9 px-4 rounded-xl" onClick={handleMomoClaim} disabled={claimMomo.isPending || !claimTxId.trim()} data-testid="button-submit-claim">
                     {claimMomo.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Claim"}
                   </Button>
                 </div>
@@ -443,22 +546,21 @@ function WalletContent() {
         </div>
 
         {/* ─── Transaction History ─── */}
-        <div className="bg-card border border-border rounded-2xl overflow-hidden">
+        <div className="bg-card border border-border rounded-3xl overflow-hidden shadow-xs">
           <div className="flex items-center justify-between px-5 py-4 border-b border-border gap-3 flex-wrap">
             <div>
-              <h2 className="font-semibold text-foreground">Transaction History</h2>
+              <h2 className="font-extrabold text-foreground">Transaction History</h2>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {totalRows} {historyTab === "activity" ? `transaction${totalRows !== 1 ? "s" : ""}` : `deposit${totalRows !== 1 ? "s" : ""}`} total
               </p>
             </div>
-            {/* Tabs */}
-            <div className="flex items-center gap-1 bg-muted rounded-lg p-1" data-testid="history-tabs">
+            <div className="flex items-center gap-1 bg-muted rounded-xl p-1" data-testid="history-tabs">
               {([["activity", "All Activity"], ["deposits", "Deposits"]] as const).map(([key, label]) => (
                 <button
                   key={key}
                   onClick={() => { setHistoryTab(key); setPage(1); }}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    historyTab === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    historyTab === key ? "bg-[#0f1f3d] text-white shadow-xs" : "text-muted-foreground hover:text-foreground"
                   }`}
                   data-testid={`tab-${key}`}
                 >
@@ -466,7 +568,6 @@ function WalletContent() {
                 </button>
               ))}
             </div>
-            {/* Per-page selector */}
             {totalRows > 0 && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span>Show</span>
@@ -486,37 +587,37 @@ function WalletContent() {
 
           {totalRows === 0 ? (
             <div className="flex flex-col items-center justify-center py-14 text-muted-foreground">
-              <ArrowDownCircle className="w-10 h-10 mb-3 opacity-20" />
-              <p className="text-sm">No transactions yet. Fund your wallet to get started.</p>
+              <ArrowDownCircle className="w-10 h-10 mb-3 opacity-25" />
+              <p className="text-sm font-semibold text-foreground mb-0.5">No transactions yet</p>
+              <p className="text-xs">Fund your wallet above to get started.</p>
             </div>
           ) : (
             <>
-              {/* Table */}
               <div className="overflow-x-auto">
                 {historyTab === "activity" ? (
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-border bg-muted/30">
-                        <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">Date</th>
-                        <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">Description</th>
-                        <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">Reference</th>
-                        <th className="text-right px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">Amount</th>
+                      <tr className="border-b border-border bg-muted/40">
+                        <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Date</th>
+                        <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Description</th>
+                        <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Reference</th>
+                        <th className="text-right px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Amount</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                       {pagedLedger.map(e => (
-                        <tr key={e.id} className="hover:bg-muted/20 transition-colors" data-testid={`ledger-${e.id}`}>
+                        <tr key={e.id} className="hover:bg-muted/25 transition-colors" data-testid={`ledger-${e.id}`}>
                           <td className="px-5 py-3.5 text-muted-foreground text-xs whitespace-nowrap">
                             {new Date(e.createdAt).toLocaleDateString("en-GH", { day: "numeric", month: "short", year: "numeric" })}
                           </td>
                           <td className="px-5 py-3.5">
-                            <span className="font-medium text-foreground">{ledgerLabel(e.source, e.type)}</span>
+                            <span className="font-semibold text-foreground">{ledgerLabel(e.source, e.type)}</span>
                             {e.note && <div className="text-[11px] text-muted-foreground mt-0.5 truncate max-w-[260px]">{e.note}</div>}
                           </td>
                           <td className="px-5 py-3.5 text-muted-foreground text-xs font-mono truncate max-w-[140px]">
                             {e.reference || "—"}
                           </td>
-                          <td className={`px-5 py-3.5 text-right font-bold ${e.type === "credit" ? "text-green-600" : "text-red-500"}`}>
+                          <td className={`px-5 py-3.5 text-right font-extrabold ${e.type === "credit" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                             {e.type === "credit" ? "+" : "−"}GH₵{Math.abs(Number(e.amount)).toFixed(2)}
                           </td>
                         </tr>
@@ -526,27 +627,27 @@ function WalletContent() {
                 ) : (
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-border bg-muted/30">
-                        <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">Date</th>
-                        <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">Method</th>
-                        <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">Reference</th>
-                        <th className="text-right px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">Amount</th>
-                        <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">Status</th>
+                      <tr className="border-b border-border bg-muted/40">
+                        <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Date</th>
+                        <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Method</th>
+                        <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Reference</th>
+                        <th className="text-right px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Amount</th>
+                        <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                       {pagedDeposits.map(d => (
-                        <tr key={d.id} className="hover:bg-muted/20 transition-colors" data-testid={`deposit-${d.id}`}>
+                        <tr key={d.id} className="hover:bg-muted/25 transition-colors" data-testid={`deposit-${d.id}`}>
                           <td className="px-5 py-3.5 text-muted-foreground text-xs whitespace-nowrap">
                             {new Date(d.createdAt).toLocaleDateString("en-GH", { day: "numeric", month: "short", year: "numeric" })}
                           </td>
-                          <td className="px-5 py-3.5 font-medium text-foreground capitalize">{methodLabel(d.method)}</td>
+                          <td className="px-5 py-3.5 font-semibold text-foreground capitalize">{methodLabel(d.method)}</td>
                           <td className="px-5 py-3.5 text-muted-foreground text-xs font-mono truncate max-w-[140px]">
                             {d.reference || "—"}
                           </td>
-                          <td className="px-5 py-3.5 text-right font-bold text-green-600">+GH₵{Number(d.amount).toFixed(2)}</td>
+                          <td className="px-5 py-3.5 text-right font-extrabold text-emerald-600 dark:text-emerald-400">+GH₵{Number(d.amount).toFixed(2)}</td>
                           <td className="px-5 py-3.5">
-                            <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full capitalize font-medium ${statusColor(d.status)}`}>
+                            <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full capitalize font-bold ${statusColor(d.status)}`}>
                               {statusIcon(d.status)}
                               {d.status}
                             </span>
@@ -558,7 +659,6 @@ function WalletContent() {
                 )}
               </div>
 
-              {/* Pagination footer */}
               <div className="flex items-center justify-between px-5 py-3 border-t border-border text-xs text-muted-foreground">
                 <span>
                   Showing {Math.min((page - 1) * pageSize + 1, totalRows)}–{Math.min(page * pageSize, totalRows)} of {totalRows}
@@ -585,9 +685,9 @@ function WalletContent() {
                         <button
                           key={p}
                           onClick={() => setPage(p as number)}
-                          className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${
+                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors ${
                             page === p
-                              ? "bg-primary text-primary-foreground"
+                              ? "bg-[#0f1f3d] text-white"
                               : "hover:bg-muted"
                           }`}
                         >
@@ -610,7 +710,7 @@ function WalletContent() {
 
       </div>
 
-      {/* Confirm payment dialog (only shown when auto-verify fails after Paystack redirect) */}
+      {/* Confirm payment dialog */}
       <Dialog open={showVerifyDialog} onOpenChange={setShowVerifyDialog}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -631,6 +731,8 @@ function WalletContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <WhatsAppFloat />
     </div>
   );
 }

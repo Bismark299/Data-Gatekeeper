@@ -106,6 +106,38 @@ router.get("/balance", requireAuth, async (req, res) => {
   res.json({ balance: parseFloat(wallet.balance), updatedAt: wallet.updatedAt });
 });
 
+router.get("/summary", requireAuth, async (req, res) => {
+  const userId = req.session.userId!;
+  const wallet = await getOrCreateWallet(userId);
+  const [agg] = await db
+    .select({
+      deposited: sql<string>`coalesce(sum(case when ${walletLedgerTable.type} = 'credit' and ${walletLedgerTable.source} not in ('refund', 'order_cancelled', 'order') then abs(${walletLedgerTable.amount}::numeric) else 0 end), 0)`,
+      depositCount: sql<number>`count(*) filter (where ${walletLedgerTable.type} = 'credit' and ${walletLedgerTable.source} not in ('refund', 'order_cancelled', 'order'))::int`,
+      spent: sql<string>`coalesce(sum(case when ${walletLedgerTable.type} = 'debit' then abs(${walletLedgerTable.amount}::numeric) else 0 end), 0)`,
+      spentCount: sql<number>`count(*) filter (where ${walletLedgerTable.type} = 'debit')::int`,
+      refunds: sql<string>`coalesce(sum(case when ${walletLedgerTable.type} = 'credit' and ${walletLedgerTable.source} in ('refund', 'order_cancelled', 'order') then abs(${walletLedgerTable.amount}::numeric) else 0 end), 0)`,
+      refundCount: sql<number>`count(*) filter (where ${walletLedgerTable.type} = 'credit' and ${walletLedgerTable.source} in ('refund', 'order_cancelled', 'order'))::int`,
+    })
+    .from(walletLedgerTable)
+    .where(eq(walletLedgerTable.userId, userId));
+
+  const deposited = Number(agg?.deposited ?? 0);
+  const spent = Number(agg?.spent ?? 0);
+  const refunds = Number(agg?.refunds ?? 0);
+  const balance = parseFloat(wallet.balance);
+
+  res.json({
+    balance,
+    deposited,
+    depositCount: agg?.depositCount ?? 0,
+    spent,
+    spentCount: agg?.spentCount ?? 0,
+    refunds,
+    refundCount: agg?.refundCount ?? 0,
+    expectedBalance: Number((deposited - spent + refunds).toFixed(2)),
+  });
+});
+
 router.post("/deposit", requireAdmin, async (req, res) => {
   const parsed = DepositToWalletBody.extend({ userId: z.number().int().positive() }).safeParse(req.body);
   if (!parsed.success) {

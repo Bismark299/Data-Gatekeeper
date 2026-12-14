@@ -427,6 +427,57 @@ router.post("/orders/bulk", requireAuth, async (req, res): Promise<void> => {
   }
 });
 
+router.get("/orders/delivery-speed", requireAuth, async (req, res): Promise<void> => {
+  const networkRaw = typeof req.query.network === "string" ? req.query.network.trim().toLowerCase() : "";
+  const allowedNetworks = new Set(["mtn", "telecel", "at-ishare", "at-bigtime"]);
+  const networkFilter = allowedNetworks.has(networkRaw) ? networkRaw : null;
+
+  const since = new Date(Date.now() - 48 * 60 * 60 * 1000);
+  const conds: SQL[] = [
+    eq(ordersTable.status, "paid"),
+    eq(ordersTable.delivered, "delivered"),
+    gte(ordersTable.updatedAt, since),
+  ];
+  if (networkFilter) conds.push(eq(bundlesTable.network, networkFilter));
+
+  const rows = await db
+    .select({
+      id: ordersTable.id,
+      bundleData: ordersTable.bundleData,
+      network: bundlesTable.network,
+      createdAt: ordersTable.createdAt,
+      updatedAt: ordersTable.updatedAt,
+    })
+    .from(ordersTable)
+    .leftJoin(bundlesTable, eq(bundlesTable.id, ordersTable.bundleId))
+    .where(and(...conds))
+    .orderBy(desc(ordersTable.updatedAt))
+    .limit(10);
+
+  const durations = rows
+    .map((r) => Math.max(1, Math.round((r.updatedAt.getTime() - r.createdAt.getTime()) / 60000)))
+    .filter((m) => Number.isFinite(m) && m <= 24 * 60);
+
+  const averageMinutes = durations.length > 0
+    ? Math.round(durations.reduce((s, n) => s + n, 0) / durations.length)
+    : null;
+
+  res.json({
+    network: networkFilter,
+    checkedAt: new Date().toISOString(),
+    averageMinutes,
+    sampleCount: durations.length,
+    recent: rows.slice(0, 2).map((r) => ({
+      id: r.id,
+      network: r.network ?? null,
+      bundleData: r.bundleData,
+      placedAt: r.createdAt.toISOString(),
+      deliveredAt: r.updatedAt.toISOString(),
+      durationMinutes: Math.max(1, Math.round((r.updatedAt.getTime() - r.createdAt.getTime()) / 60000)),
+    })),
+  });
+});
+
 router.get("/orders/:id", requireAuth, async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = GetOrderParams.safeParse({ id: raw });
