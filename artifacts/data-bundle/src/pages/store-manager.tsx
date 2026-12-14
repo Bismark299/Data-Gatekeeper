@@ -5,18 +5,18 @@ import { useListBundles, getGetWalletBalanceQueryKey, getListBundlesQueryKey } f
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
 import { Navbar } from "@/components/Navbar";
+import { AnnouncementBar, WhatsAppFloat } from "@/components/AnnouncementBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Link } from "wouter";
 import { NETWORK_STYLES, NETWORK_LABELS as BUNDLE_NETWORK_LABELS } from "@/components/BundleCard";
 import { storePhase } from "@/lib/orderPhase";
 import {
   Store as StoreIcon, TrendingUp, ShoppingBag, Wallet, Copy, Check,
-  Plus, Trash2, Edit2, ExternalLink, Loader2, X, Package, Settings,
+  Edit2, ExternalLink, Loader2, X, Package, Settings,
   BarChart3, ListOrdered, ArrowDownToLine, CheckCircle2, Clock, AlertCircle,
-  Sparkles, Globe, PiggyBank, Zap, List,
+  Sparkles, Globe, PiggyBank, Zap, List, Share2, Search, ArrowRight,
 } from "lucide-react";
 
 const COLOR_THEMES = [
@@ -29,14 +29,63 @@ const COLOR_THEMES = [
   { value: "teal",    label: "Teal",        bg: "bg-teal-600",    ring: "ring-teal-500",    preview: "#0D9488" },
 ];
 
-const THEME_MAP: Record<string, { bg: string; text: string; light: string }> = {
-  yellow: { bg: "bg-yellow-400", text: "text-gray-900", light: "bg-yellow-50 border-yellow-200" },
-  red:    { bg: "bg-red-600",    text: "text-white",    light: "bg-red-50 border-red-200" },
-  blue:   { bg: "bg-blue-600",   text: "text-white",    light: "bg-blue-50 border-blue-200" },
-  green:  { bg: "bg-green-600",  text: "text-white",    light: "bg-green-50 border-green-200" },
-  purple: { bg: "bg-purple-600", text: "text-white",    light: "bg-purple-50 border-purple-200" },
-  orange: { bg: "bg-orange-500", text: "text-white",    light: "bg-orange-50 border-orange-200" },
-  teal:   { bg: "bg-teal-600",   text: "text-white",    light: "bg-teal-50 border-teal-200" },
+const THEME_MAP: Record<string, { bg: string; gradient: string; text: string; subText: string; pillBg: string; light: string }> = {
+  yellow: {
+    bg: "bg-yellow-400",
+    gradient: "bg-gradient-to-br from-[#FBBF24] via-[#F59E0B] to-[#D97706]",
+    text: "text-slate-950",
+    subText: "text-slate-900/80",
+    pillBg: "bg-slate-950/12 hover:bg-slate-950/20 text-slate-950",
+    light: "bg-yellow-50 border-yellow-200",
+  },
+  red: {
+    bg: "bg-red-600",
+    gradient: "bg-gradient-to-br from-[#EF4444] via-[#DC2626] to-[#991B1B]",
+    text: "text-white",
+    subText: "text-red-100",
+    pillBg: "bg-white/15 hover:bg-white/25 text-white",
+    light: "bg-red-50 border-red-200",
+  },
+  blue: {
+    bg: "bg-blue-600",
+    gradient: "bg-gradient-to-br from-[#2563EB] via-[#1D4ED8] to-[#0F2C7A]",
+    text: "text-white",
+    subText: "text-blue-100",
+    pillBg: "bg-white/15 hover:bg-white/25 text-white",
+    light: "bg-blue-50 border-blue-200",
+  },
+  green: {
+    bg: "bg-green-600",
+    gradient: "bg-gradient-to-br from-[#16A34A] via-[#15803D] to-[#14532D]",
+    text: "text-white",
+    subText: "text-emerald-100",
+    pillBg: "bg-white/15 hover:bg-white/25 text-white",
+    light: "bg-green-50 border-green-200",
+  },
+  purple: {
+    bg: "bg-purple-600",
+    gradient: "bg-gradient-to-br from-[#9333EA] via-[#7E22CE] to-[#4C1D95]",
+    text: "text-white",
+    subText: "text-purple-100",
+    pillBg: "bg-white/15 hover:bg-white/25 text-white",
+    light: "bg-purple-50 border-purple-200",
+  },
+  orange: {
+    bg: "bg-orange-500",
+    gradient: "bg-gradient-to-br from-[#FB923C] via-[#F97316] to-[#C2410C]",
+    text: "text-white",
+    subText: "text-orange-100",
+    pillBg: "bg-white/15 hover:bg-white/25 text-white",
+    light: "bg-orange-50 border-orange-200",
+  },
+  teal: {
+    bg: "bg-teal-600",
+    gradient: "bg-gradient-to-br from-[#14B8A6] via-[#0D9488] to-[#115E59]",
+    text: "text-white",
+    subText: "text-teal-100",
+    pillBg: "bg-white/15 hover:bg-white/25 text-white",
+    light: "bg-teal-50 border-teal-200",
+  },
 };
 
 const NETWORK_LABELS: Record<string, string> = {
@@ -54,17 +103,18 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: "bg-gray-100 text-gray-600", refunded: "bg-rose-100 text-rose-700",
 };
 
-function StatCard({ label, value, sub, icon: Icon, color }: {
-  label: string; value: string; sub?: string; icon: React.ElementType; color: string;
+function StatCard({ label, value, sub, icon: Icon, color, accent }: {
+  label: string; value: string; sub?: string; icon: React.ElementType; color: string; accent?: string;
 }) {
   return (
-    <div className="bg-card rounded-2xl border border-border p-5 flex items-start gap-3">
-      <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
-        <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+    <div className="relative overflow-hidden bg-card rounded-2xl border border-border p-5 flex items-start gap-3.5 shadow-xs hover:shadow-sm transition-shadow">
+      {accent && <div className={`absolute inset-x-0 top-0 h-1 ${accent}`} />}
+      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
+        <Icon className="w-5 h-5" />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-base sm:text-2xl font-bold text-foreground truncate">{value}</div>
-        <div className="text-xs sm:text-sm font-medium text-muted-foreground truncate">{label}</div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground truncate">{label}</div>
+        <div className="text-lg sm:text-2xl font-black text-foreground tracking-tight truncate mt-0.5">{value}</div>
         {sub && <div className="text-xs text-muted-foreground mt-0.5 truncate">{sub}</div>}
       </div>
     </div>
@@ -187,7 +237,9 @@ function StoreDashboard({ store: initialStore }: { store: Store }) {
   const recentOrdersTotal = recentOrdersPage?.total ?? 0;
 
   const storeUrl = `${window.location.origin}/s/${store.slug}`;
+  const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(`Buy affordable data bundles from ${store.name}: ${storeUrl}`)}`;
   const theme = THEME_MAP[store.colorTheme] ?? THEME_MAP.blue;
+  const liveProfit = stats?.profitBalance ?? store.profitBalance;
 
   const copyLink = async () => {
     await navigator.clipboard.writeText(storeUrl);
@@ -196,67 +248,120 @@ function StoreDashboard({ store: initialStore }: { store: Store }) {
   };
 
   const TABS = [
-    { id: "overview" as const,    label: "Overview",  icon: BarChart3   },
-    { id: "bundles" as const,     label: "Bundles",   icon: Package     },
-    { id: "orders" as const,      label: "Orders",    icon: ListOrdered },
-    { id: "withdrawals" as const, label: "Earnings",  icon: PiggyBank   },
-    { id: "settings" as const,    label: "Settings",  icon: Settings    },
+    { id: "overview" as const,    label: "Overview",  icon: BarChart3,   badge: null as string | null },
+    { id: "bundles" as const,     label: "Bundles",   icon: Package,     badge: String(storeBundles.length) },
+    { id: "orders" as const,      label: "Orders",    icon: ListOrdered, badge: String(recentOrdersTotal) },
+    { id: "withdrawals" as const, label: "Earnings",  icon: PiggyBank,   badge: `₵${liveProfit.toFixed(0)}` },
+    { id: "settings" as const,    label: "Settings",  icon: Settings,    badge: null as string | null },
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* Store header */}
-      <div className={`rounded-3xl overflow-hidden mb-6 shadow-sm`}>
-        <div className={`${theme.bg} px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center gap-5`}>
-          <div className={`w-16 h-16 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center shrink-0`}>
-            <StoreIcon className={`w-8 h-8 ${theme.text}`} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h1 className={`text-3xl font-black ${theme.text} truncate`}>{store.name}</h1>
-            {store.description && <p className={`${theme.text} opacity-80 text-sm mt-1 line-clamp-2`}>{store.description}</p>}
-          </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
-            <div className={`flex items-center gap-2 px-3 py-2 rounded-xl bg-white/15 backdrop-blur`}>
-              <Globe className={`w-3.5 h-3.5 ${theme.text} opacity-80`} />
-              <span className={`text-xs font-mono ${theme.text} opacity-90 max-w-[140px] truncate`}>/s/{store.slug}</span>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      {/* Storefront Hero Banner */}
+      <section className="rounded-3xl overflow-hidden shadow-lg border border-black/5 dark:border-white/10">
+        <div className={`relative ${theme.gradient} px-6 py-7 sm:py-8 flex flex-col lg:flex-row items-start lg:items-center gap-5`}>
+          <div className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/15 blur-3xl" />
+          <div className="relative flex items-center gap-4 flex-1 min-w-0">
+            <div className="w-15 h-15 sm:w-16 sm:h-16 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0 shadow-md">
+              <StoreIcon className={`w-8 h-8 ${theme.text}`} />
             </div>
-            <button onClick={copyLink} className={`flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 transition-colors ${theme.text} text-xs font-semibold`}>
-              {copied ? <><Check className="w-3.5 h-3.5" /> Copied!</> : <><Copy className="w-3.5 h-3.5" /> Copy Link</>}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className={`text-2xl sm:text-3xl font-black tracking-tight ${theme.text} truncate`}>{store.name}</h1>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${theme.pillBg}`}>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Store Live
+                </span>
+              </div>
+              {store.description ? (
+                <p className={`${theme.subText} text-xs sm:text-sm mt-1 line-clamp-2`}>{store.description}</p>
+              ) : (
+                <p className={`${theme.subText} text-xs sm:text-sm mt-1`}>Your branded DataBundle storefront — earn profit on every customer order.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="relative flex flex-wrap items-center gap-2 shrink-0">
+            <div className={`flex items-center gap-2 px-3 py-2 rounded-xl backdrop-blur-xs ${theme.pillBg}`}>
+              <Globe className="w-3.5 h-3.5 opacity-80" />
+              <span className="text-xs font-mono max-w-[140px] truncate">/s/{store.slug}</span>
+            </div>
+            <button onClick={copyLink} className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-colors text-xs font-bold cursor-pointer ${theme.pillBg}`}>
+              {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy Link</>}
             </button>
-            <a href={storeUrl} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 transition-colors ${theme.text} text-xs font-semibold`}>
+            <a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-colors text-xs font-bold ${theme.pillBg}`}>
+              <Share2 className="w-3.5 h-3.5" /> WhatsApp
+            </a>
+            <a href={storeUrl} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-colors text-xs font-bold ${theme.pillBg}`}>
               <ExternalLink className="w-3.5 h-3.5" /> View Store
             </a>
           </div>
         </div>
-        {/* Profit balance pill */}
-        <div className="bg-[#1e1e1e] px-6 py-3 flex items-center gap-2">
-          <PiggyBank className="w-4 h-4 text-emerald-400" />
-          <span className="text-xs text-gray-400">Profit Balance:</span>
-          <span className="text-sm font-bold text-emerald-400">GH₵{(stats?.profitBalance ?? store.profitBalance).toFixed(2)}</span>
-          <span className="ml-auto text-xs text-gray-500">{storeBundles.length} bundle{storeBundles.length !== 1 ? "s" : ""} listed</span>
-        </div>
-      </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 bg-muted rounded-2xl p-1.5 mb-6 overflow-x-auto scrollbar-none">
+        {/* Deep-Navy Command Strip */}
+        <div className="bg-[#0f1f3d] text-white px-6 py-3.5 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex items-center gap-2">
+            <PiggyBank className="w-4 h-4 text-emerald-400" />
+            <span className="text-xs text-slate-300">Profit Balance:</span>
+            <span className="text-sm font-black text-emerald-400">GH₵{liveProfit.toFixed(2)}</span>
+          </div>
+          <div className="hidden sm:flex items-center gap-2 text-xs text-slate-300">
+            <ShoppingBag className="w-3.5 h-3.5 text-amber-400" />
+            <span>{stats?.totalSales ?? 0} total sale{(stats?.totalSales ?? 0) !== 1 ? "s" : ""}</span>
+          </div>
+          <div className="ml-auto flex items-center gap-3 text-xs">
+            <span className="text-slate-300">{storeBundles.length} bundle{storeBundles.length !== 1 ? "s" : ""} priced</span>
+            <button
+              type="button"
+              onClick={() => setTab("withdrawals")}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 px-2.5 py-1 font-bold transition-colors cursor-pointer"
+            >
+              Withdraw <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Pill Tabs */}
+      <div className="flex gap-1.5 bg-card border border-border rounded-2xl p-1.5 shadow-xs overflow-x-auto scrollbar-none">
         {TABS.map(t => {
           const Icon = t.icon;
+          const active = tab === t.id;
           return (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-3 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap transition-all shrink-0 justify-center ${
-                tab === t.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap transition-all shrink-0 justify-center cursor-pointer ${
+                active
+                  ? "bg-[#0f1f3d] text-white shadow-sm"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
               }`}
             >
-              <Icon className="w-4 h-4" /> {t.label}
+              <Icon className="w-4 h-4" />
+              <span>{t.label}</span>
+              {t.badge && (
+                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                  active ? "bg-amber-400 text-slate-950" : "bg-muted text-muted-foreground"
+                }`}>
+                  {t.badge}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       {/* Tab content */}
-      {tab === "overview" && <OverviewTab stats={stats} recentOrders={recentOrders} totalOrders={recentOrdersTotal} storeBundles={storeBundles} />}
+      {tab === "overview" && (
+        <OverviewTab
+          stats={stats}
+          recentOrders={recentOrders}
+          totalOrders={recentOrdersTotal}
+          storeBundles={storeBundles}
+          whatsappShareUrl={whatsappShareUrl}
+          onNavigate={setTab}
+        />
+      )}
       {tab === "bundles" && <BundlesTab storeBundles={storeBundles} store={store} userRole={user?.role ?? "user"} />}
       {tab === "orders" && <OrdersTab />}
       {tab === "withdrawals" && <WithdrawalsTab stats={stats} store={store} />}
@@ -266,44 +371,150 @@ function StoreDashboard({ store: initialStore }: { store: Store }) {
 }
 
 // ─── Overview Tab ─────────────────────────────────────────────────────────────
-function OverviewTab({ stats, recentOrders, totalOrders, storeBundles }: { stats?: StoreStats; recentOrders: StoreOrder[]; totalOrders: number; storeBundles: StoreBundle[] }) {
+function OverviewTab({
+  stats,
+  recentOrders,
+  totalOrders,
+  storeBundles,
+  whatsappShareUrl,
+  onNavigate,
+}: {
+  stats?: StoreStats;
+  recentOrders: StoreOrder[];
+  totalOrders: number;
+  storeBundles: StoreBundle[];
+  whatsappShareUrl: string;
+  onNavigate: (tab: "overview" | "bundles" | "orders" | "settings" | "withdrawals") => void;
+}) {
+  const totalSales = stats?.totalSales ?? 0;
+  const totalProfit = stats?.totalProfit ?? 0;
+  const avgProfit = totalSales > 0 ? totalProfit / totalSales : 0;
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Sales" value={String(stats?.totalSales ?? 0)} icon={ShoppingBag} color="bg-blue-100 text-blue-600 dark:bg-blue-900/20" />
-        <StatCard label="Total Revenue" value={`GH₵${(stats?.totalRevenue ?? 0).toFixed(2)}`} icon={TrendingUp} color="bg-emerald-100 text-emerald-600 dark:bg-emerald-900/20" />
-        <StatCard label="Total Profit" value={`GH₵${(stats?.totalProfit ?? 0).toFixed(2)}`} icon={Zap} color="bg-purple-100 text-purple-600 dark:bg-purple-900/20" />
-        <StatCard label="Withdrawable" value={`GH₵${(stats?.profitBalance ?? 0).toFixed(2)}`} sub="Available to withdraw" icon={Wallet} color="bg-amber-100 text-amber-600 dark:bg-amber-900/20" />
+        <StatCard
+          label="Total Sales"
+          value={String(totalSales)}
+          sub={`${storeBundles.length} bundles listed`}
+          icon={ShoppingBag}
+          color="bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"
+          accent="bg-blue-500"
+        />
+        <StatCard
+          label="Total Revenue"
+          value={`GH₵${(stats?.totalRevenue ?? 0).toFixed(2)}`}
+          sub="Gross store sales"
+          icon={TrendingUp}
+          color="bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
+          accent="bg-emerald-500"
+        />
+        <StatCard
+          label="Total Profit"
+          value={`GH₵${totalProfit.toFixed(2)}`}
+          sub={totalSales > 0 ? `Avg GH₵${avgProfit.toFixed(2)} / sale` : "Profit = Sell − Cost"}
+          icon={Zap}
+          color="bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400"
+          accent="bg-purple-500"
+        />
+        <StatCard
+          label="Withdrawable"
+          value={`GH₵${(stats?.profitBalance ?? 0).toFixed(2)}`}
+          sub="Ready for MoMo payout"
+          icon={Wallet}
+          color="bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400"
+          accent="bg-amber-400"
+        />
+      </div>
+
+      {/* Quick Storefront Actions */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <button
+          type="button"
+          onClick={() => onNavigate("bundles")}
+          className="group bg-card hover:bg-muted/40 border border-border rounded-2xl p-4 flex items-center gap-3 text-left transition-all shadow-xs cursor-pointer"
+        >
+          <span className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+            <Package className="w-5 h-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold text-foreground">Set Bundle Prices</div>
+            <div className="text-xs text-muted-foreground truncate">Adjust your profit margins per network</div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-0.5 transition-transform shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("withdrawals")}
+          className="group bg-card hover:bg-muted/40 border border-border rounded-2xl p-4 flex items-center gap-3 text-left transition-all shadow-xs cursor-pointer"
+        >
+          <span className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <ArrowDownToLine className="w-5 h-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold text-foreground">Withdraw Earnings</div>
+            <div className="text-xs text-muted-foreground truncate">Instant Paystack payout to MoMo</div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-0.5 transition-transform shrink-0" />
+        </button>
+
+        <a
+          href={whatsappShareUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group bg-card hover:bg-muted/40 border border-border rounded-2xl p-4 flex items-center gap-3 text-left transition-all shadow-xs"
+        >
+          <span className="w-10 h-10 rounded-xl bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 flex items-center justify-center shrink-0">
+            <Share2 className="w-5 h-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold text-foreground">Share on WhatsApp</div>
+            <div className="text-xs text-muted-foreground truncate">Send your storefront link to buyers</div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-0.5 transition-transform shrink-0" />
+        </a>
       </div>
 
       {recentOrders.length > 0 ? (
-        <div className="bg-card border border-border rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-            <h3 className="font-bold text-foreground">Recent Orders</h3>
-            <span className="text-xs text-muted-foreground">{totalOrders} total</span>
+        <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xs">
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-foreground">Recent Store Orders</h3>
+              <p className="text-xs text-muted-foreground">{totalOrders} order{totalOrders !== 1 ? "s" : ""} recorded</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate("orders")}
+              className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline cursor-pointer"
+            >
+              View all <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
           <div className="divide-y divide-border">
             {recentOrders.map((o: any) => (
-              <div key={o.id} className="px-5 py-3.5 flex items-center gap-3">
-                <div className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${NETWORK_COLORS[o.bundleNetwork] ?? "bg-gray-100 text-gray-800"}`}>{NETWORK_LABELS[o.bundleNetwork] ?? o.bundleNetwork}</div>
+              <div key={o.id} className="px-5 py-3.5 flex items-center gap-3 hover:bg-muted/30 transition-colors">
+                <div className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide shrink-0 ${NETWORK_COLORS[o.bundleNetwork] ?? "bg-gray-100 text-gray-800"}`}>{NETWORK_LABELS[o.bundleNetwork] ?? o.bundleNetwork}</div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold text-foreground truncate">{o.bundleData} — {o.customerPhone}</div>
+                  <div className="text-sm font-bold text-foreground truncate">{o.bundleData} — <span className="font-mono font-semibold">{o.customerPhone}</span></div>
                   <div className="text-xs text-muted-foreground truncate">{new Date(o.createdAt).toLocaleString("en-GH", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true })}</div>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="text-sm font-bold text-foreground">GH₵{o.sellingPrice.toFixed(2)}</div>
-                  <div className="text-xs text-emerald-600">+GH₵{o.profit.toFixed(2)}</div>
+                  <div className="text-xs font-bold text-emerald-600">+GH₵{o.profit.toFixed(2)}</div>
                 </div>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_COLORS[storePhase(o)] ?? "bg-gray-100 text-gray-700"}`}>{storePhase(o)}</span>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize shrink-0 ${STATUS_COLORS[storePhase(o)] ?? "bg-gray-100 text-gray-700"}`}>{storePhase(o)}</span>
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <div className="bg-card border border-border rounded-2xl p-12 text-center">
-          <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+        <div className="bg-card border border-border rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
+            <ShoppingBag className="w-7 h-7 text-muted-foreground" />
+          </div>
           <h3 className="font-bold text-foreground mb-1">No sales yet</h3>
-          <p className="text-sm text-muted-foreground">Share your store link to start getting customers.</p>
+          <p className="text-sm text-muted-foreground max-w-sm mx-auto">Set your bundle prices and share your store link on WhatsApp to start earning profits.</p>
         </div>
       )}
     </div>
@@ -500,6 +711,8 @@ function BundlesTab({ storeBundles, store: _store, userRole: _userRole }: { stor
   const [editingBundleId, setEditingBundleId] = useState<number | null>(null);
   const [editPrice, setEditPrice] = useState("");
   const [bulkNetwork, setBulkNetwork] = useState<string | null>(null);
+  const [networkFilter, setNetworkFilter] = useState<"all" | Network>("all");
+  const [search, setSearch] = useState("");
 
   // Load ALL system bundles always — no network filter
   const { data: allBundles = [], isLoading } = useListBundles({}, { query: { queryKey: getListBundlesQueryKey({}), staleTime: 60_000 } });
@@ -571,11 +784,57 @@ function BundlesTab({ storeBundles, store: _store, userRole: _userRole }: { stor
           onClose={() => setBulkNetwork(null)}
         />
       )}
-      <div>
-        <h3 className="font-bold text-foreground text-lg">Your Packages</h3>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Set your selling price for each bundle. Click <Edit2 className="inline w-3 h-3" /> to update. Profit = Sell Price − Cost.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 className="font-black text-foreground text-lg">Your Packages</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Set your selling price for each bundle. Click <Edit2 className="inline w-3 h-3" /> to update. Profit = Sell Price − Cost.
+          </p>
+        </div>
+        <div className="relative w-full sm:w-64">
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <Input
+            placeholder="Search bundle or GB…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9 h-9 rounded-xl text-sm"
+          />
+        </div>
+      </div>
+
+      {/* Network filter chips */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setNetworkFilter("all")}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            networkFilter === "all"
+              ? "bg-[#0f1f3d] text-white shadow-xs"
+              : "bg-card border border-border text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          All Networks ({storeBundles.length})
+        </button>
+        {ALL_NETWORKS.map(net => {
+          const count = (allBundles as any[]).filter(b => b.network === net).length;
+          if (count === 0) return null;
+          const pricedCount = (allBundles as any[]).filter(b => b.network === net && storeBundleMap.has(b.id)).length;
+          const active = networkFilter === net;
+          return (
+            <button
+              key={net}
+              type="button"
+              onClick={() => setNetworkFilter(net)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                active
+                  ? "bg-[#0f1f3d] text-white shadow-xs"
+                  : "bg-card border border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {BUNDLE_NETWORK_LABELS[net] ?? net.toUpperCase()} ({pricedCount}/{count})
+            </button>
+          );
+        })}
       </div>
 
       {isLoading ? (
@@ -584,22 +843,33 @@ function BundlesTab({ storeBundles, store: _store, userRole: _userRole }: { stor
         </div>
       ) : (
         <div className="space-y-6">
-          {ALL_NETWORKS.map(network => {
+          {ALL_NETWORKS.filter(n => networkFilter === "all" || networkFilter === n).map(network => {
+            const q = search.trim().toLowerCase();
             const networkBundles = (allBundles as any[])
-              .filter(b => b.network === network)
+              .filter(b => b.network === network && (!q || String(b.name).toLowerCase().includes(q) || String(b.dataAmount).toLowerCase().includes(q)))
               .sort((a, b) => parseMB(a.dataAmount) - parseMB(b.dataAmount));
             if (networkBundles.length === 0) return null;
             const ns = NETWORK_STYLES[network];
+            const hasBulkOptions = networkGbOptions(network).length > 0;
             return (
-              <div key={network} className="bg-card border border-border rounded-2xl overflow-hidden">
+              <div key={network} className="bg-card border border-border rounded-2xl overflow-hidden shadow-xs">
                 {/* Network header */}
-                <div className={`px-4 py-3 flex items-center gap-2 ${ns?.gradient ?? "bg-gradient-to-r from-gray-600 to-gray-800"}`}>
-                  <span className="text-sm font-extrabold text-white tracking-wide">
+                <div className={`px-4 py-3 flex items-center gap-2.5 ${ns?.gradient ?? "bg-gradient-to-r from-gray-600 to-gray-800"}`}>
+                  <span className="text-sm font-black text-white tracking-wide">
                     {BUNDLE_NETWORK_LABELS[network] ?? network.toUpperCase()}
                   </span>
-                  <span className="text-xs text-white/60 ml-auto">
+                  <span className="text-xs font-semibold text-white/80 bg-black/15 px-2.5 py-0.5 rounded-full">
                     {networkBundles.filter((b: any) => storeBundleMap.has(b.id)).length}/{networkBundles.length} priced
                   </span>
+                  {hasBulkOptions && (
+                    <button
+                      type="button"
+                      onClick={() => setBulkNetwork(network)}
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-white/20 hover:bg-white/30 px-2.5 py-1 text-xs font-bold text-white transition-colors cursor-pointer"
+                    >
+                      <List className="w-3.5 h-3.5" /> Bulk Order
+                    </button>
+                  )}
                 </div>
                 {/* Table */}
                 <div className="overflow-x-auto">
@@ -942,9 +1212,46 @@ function WithdrawalsTab({ stats, store }: { stats?: StoreStats; store: Store }) 
     !!accountNumber && !!bankCode && accountVerified && !withdraw.isPending;
 
   const networkLabel = MOMO_NETWORKS.find(n => n.value === bankCode)?.label ?? bankCode;
+  const completedPayouts = withdrawals.filter(w => w.status === "completed").length;
+  const pendingPayouts = withdrawals.filter(w => w.status === "pending" || w.status === "processing").length;
+  const failedPayouts = withdrawals.filter(w => w.status === "failed" || w.status === "rejected" || w.status === "cancelled").length;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="space-y-6">
+      {/* Available Profit Hero */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1f3d] via-[#132952] to-[#0b172e] text-white p-6 shadow-lg">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-emerald-400/15 blur-3xl" />
+        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
+              <PiggyBank className="w-4 h-4" />
+              Available Store Profit
+            </div>
+            <div className="text-3xl sm:text-4xl font-black tracking-tight mt-1">
+              GH₵{profitBalance.toFixed(2)}
+            </div>
+            <p className="text-xs text-slate-300 mt-1">
+              Lifetime earned: <span className="font-bold text-white">GH₵{(stats?.totalProfit ?? 0).toFixed(2)}</span> · Min withdrawal GH₵{MIN_WITHDRAWAL}.00 (GH₵{WITHDRAWAL_FEE} fee)
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2.5 shrink-0">
+            <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
+              <div className="text-lg font-black text-emerald-300">{completedPayouts}</div>
+              <div className="text-[11px] text-slate-300 font-medium">Completed</div>
+            </div>
+            <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
+              <div className="text-lg font-black text-amber-300">{pendingPayouts}</div>
+              <div className="text-[11px] text-slate-300 font-medium">Pending</div>
+            </div>
+            <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
+              <div className="text-lg font-black text-rose-300">{failedPayouts}</div>
+              <div className="text-[11px] text-slate-300 font-medium">Failed</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Withdraw form */}
       <div className="bg-card border border-border rounded-2xl p-5 space-y-4 h-fit">
         <div className="flex items-center gap-3 mb-1">
@@ -1128,6 +1435,7 @@ function WithdrawalsTab({ stats, store }: { stats?: StoreStats; store: Store }) 
           </div>
         )}
       </div>
+      </div>
     </div>
   );
 }
@@ -1138,6 +1446,7 @@ function SettingsTab({ store }: { store: Store }) {
   const [name, setName] = useState(store.name);
   const [description, setDescription] = useState(store.description);
   const [colorTheme, setColorTheme] = useState(store.colorTheme);
+  const [copiedUrl, setCopiedUrl] = useState(false);
 
   const update = useMutation({
     mutationFn: () => storeApi.updateStore({ name, description, colorTheme }),
@@ -1145,11 +1454,32 @@ function SettingsTab({ store }: { store: Store }) {
   });
 
   const storeUrl = `${window.location.origin}/s/${store.slug}`;
+  const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(`Buy affordable data bundles from ${name || store.name}: ${storeUrl}`)}`;
+  const previewTheme = THEME_MAP[colorTheme] ?? THEME_MAP.blue;
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(storeUrl);
+    setCopiedUrl(true);
+    setTimeout(() => setCopiedUrl(false), 2000);
+  };
 
   return (
-    <div className="max-w-lg space-y-6">
-      <div className="bg-card border border-border rounded-2xl p-5 space-y-5">
-        <h3 className="font-bold text-foreground">Store Settings</h3>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div className="bg-card border border-border rounded-2xl p-6 space-y-5 shadow-xs">
+        <div>
+          <h3 className="font-bold text-foreground text-base">Store Settings</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Customize how your public storefront looks to customers.</p>
+        </div>
+        {/* Live theme preview strip */}
+        <div className={`rounded-2xl ${previewTheme.gradient} px-4 py-3.5 flex items-center gap-3 shadow-xs`}>
+          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <StoreIcon className={`w-5 h-5 ${previewTheme.text}`} />
+          </div>
+          <div className="min-w-0">
+            <div className={`font-black text-sm truncate ${previewTheme.text}`}>{name || "Your Store Name"}</div>
+            <div className={`text-xs truncate ${previewTheme.subText}`}>{description || "Live storefront preview"}</div>
+          </div>
+        </div>
         <div>
           <Label className="text-sm font-semibold mb-1.5 block">Store Name</Label>
           <Input value={name} onChange={e => setName(e.target.value)} className="h-10" />
@@ -1163,31 +1493,40 @@ function SettingsTab({ store }: { store: Store }) {
           <div className="flex flex-wrap gap-2">
             {COLOR_THEMES.map(t => (
               <button key={t.value} onClick={() => setColorTheme(t.value)} title={t.label}
-                className={`w-9 h-9 rounded-xl ${t.bg} ring-offset-2 ring-offset-background transition-all ${colorTheme === t.value ? `ring-2 ${t.ring} scale-110` : "hover:scale-105"}`} />
+                className={`w-9 h-9 rounded-xl ${t.bg} ring-offset-2 ring-offset-background transition-all cursor-pointer ${colorTheme === t.value ? `ring-2 ${t.ring} scale-110` : "hover:scale-105"}`} />
             ))}
           </div>
         </div>
         {update.isSuccess && <p className="text-sm text-emerald-600 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Saved!</p>}
         {update.error && <p className="text-sm text-red-600">{(update.error as Error).message}</p>}
-        <Button onClick={() => update.mutate()} disabled={update.isPending} className="gap-2">
+        <Button onClick={() => update.mutate()} disabled={update.isPending} className="gap-2 rounded-xl bg-[#0f1f3d] hover:bg-[#162b52] text-white font-bold">
           {update.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
           Save Changes
         </Button>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-5">
-        <h3 className="font-semibold text-foreground mb-1">Your Store Link</h3>
-        <p className="text-sm text-muted-foreground mb-3">Share this link with your customers.</p>
-        <div className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2.5">
+      <div className="bg-card border border-border rounded-2xl p-6 space-y-4 shadow-xs">
+        <div>
+          <h3 className="font-bold text-foreground text-base">Share Your Storefront</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Send this link to customers so they can buy bundles directly with Paystack.</p>
+        </div>
+        <div className="flex items-center gap-2 bg-muted/60 border border-border rounded-xl px-3.5 py-2.5">
           <Globe className="w-4 h-4 text-muted-foreground shrink-0" />
           <span className="text-sm font-mono flex-1 truncate">{storeUrl}</span>
         </div>
-        <div className="flex gap-2 mt-3">
-          <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(storeUrl)} className="gap-1.5">
-            <Copy className="w-3.5 h-3.5" /> Copy
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={handleCopy} className="gap-1.5 rounded-xl font-semibold">
+            {copiedUrl ? <><Check className="w-3.5 h-3.5 text-emerald-600" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy Link</>}
           </Button>
+          <a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer">
+            <Button size="sm" variant="outline" className="gap-1.5 rounded-xl font-semibold">
+              <Share2 className="w-3.5 h-3.5 text-emerald-600" /> Share on WhatsApp
+            </Button>
+          </a>
           <a href={storeUrl} target="_blank" rel="noopener noreferrer">
-            <Button size="sm" variant="outline" className="gap-1.5"><ExternalLink className="w-3.5 h-3.5" /> Open</Button>
+            <Button size="sm" variant="outline" className="gap-1.5 rounded-xl font-semibold">
+              <ExternalLink className="w-3.5 h-3.5" /> Open Store
+            </Button>
           </a>
         </div>
       </div>
@@ -1206,8 +1545,9 @@ export default function StoreManager() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-slate-50/70 dark:bg-background pb-16">
         <Navbar />
+        <AnnouncementBar />
         {isLoading ? (
           <div className="flex items-center justify-center min-h-[60vh]">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -1217,6 +1557,7 @@ export default function StoreManager() {
         ) : (
           <CreateStoreForm onCreated={setCreated} />
         )}
+        <WhatsAppFloat />
       </div>
     </ProtectedRoute>
   );
