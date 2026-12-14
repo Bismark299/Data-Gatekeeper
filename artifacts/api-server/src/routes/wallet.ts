@@ -812,7 +812,7 @@ router.get("/momo-info", requireAuth, async (req, res) => {
     db.select().from(settingsTable).where(eq(settingsTable.key, "momo_number")).then(r => r[0]),
     db.select().from(settingsTable).where(eq(settingsTable.key, "momo_name")).then(r => r[0]),
   ]);
-  const referenceCode = user?.depositCode ?? `BT-${String(userId).padStart(6, "0")}`;
+  const referenceCode = user?.depositCode ?? String(userId).padStart(6, "0");
   const momoNumber = numRow?.value || MOMO_NUMBER;
   const momoName = nameRow?.value || "";
   res.json({ momoNumber, momoName, referenceCode });

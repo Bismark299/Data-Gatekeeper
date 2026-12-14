@@ -24,21 +24,44 @@ const STATUS_TABS = [
 
 type StatusKey = (typeof STATUS_TABS)[number]["key"];
 
-const STATUS_COLORS: Record<string, string> = {
-  pending:    "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
+const PAYMENT_STATUS_COLORS: Record<string, string> = {
+  paid:     "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
+  pending:  "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
+  failed:   "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
+  refunded: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300",
+};
+
+const PAYMENT_STATUS_ICONS: Record<string, React.ReactNode> = {
+  paid:     <CheckCircle2 className="w-3 h-3" />,
+  pending:  <Clock className="w-3 h-3" />,
+  failed:   <AlertCircle className="w-3 h-3" />,
+  refunded: <AlertCircle className="w-3 h-3" />,
+};
+
+const DELIVERY_STATUS_COLORS: Record<string, string> = {
+  delivered:  "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
   processing: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  completed:  "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
+  pending:    "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
   failed:     "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
   refunded:   "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300",
 };
 
-const STATUS_ICONS: Record<string, React.ReactNode> = {
-  pending:    <Clock className="w-3 h-3" />,
+const DELIVERY_STATUS_ICONS: Record<string, React.ReactNode> = {
+  delivered:  <CheckCircle2 className="w-3 h-3" />,
   processing: <Wifi className="w-3 h-3" />,
-  completed:  <CheckCircle2 className="w-3 h-3" />,
+  pending:    <Clock className="w-3 h-3" />,
   failed:     <AlertCircle className="w-3 h-3" />,
   refunded:   <AlertCircle className="w-3 h-3" />,
 };
+
+function getDeliveryState(order: MyOrder): { key: string; label: string } {
+  if (order.status === "refunded") return { key: "refunded", label: "Refunded" };
+  if (order.status === "failed") return { key: "failed", label: "Failed" };
+  if (order.delivered === "delivered") return { key: "delivered", label: "Delivered" };
+  if (order.delivered === "processing") return { key: "processing", label: "Processing" };
+  if (order.delivered === "failed") return { key: "failed", label: "Failed" };
+  return { key: "pending", label: "Pending" };
+}
 
 const NETWORK_LABELS: Record<string, string> = {
   mtn:          "MTN",
@@ -349,6 +372,8 @@ function OrdersContent() {
                     const netColor = NETWORK_COLORS[order.network ?? ""] ?? "bg-muted text-foreground";
                     const netLabel = NETWORK_LABELS[order.network ?? ""] ?? (order.network ?? "—");
                     const del = order.delivery ?? null;
+                    const paymentStatus = order.status || "pending";
+                    const deliveryState = getDeliveryState(order);
                     return (
                       <tr
                         key={order.id}
@@ -371,22 +396,28 @@ function OrdersContent() {
                         <td className="px-5 py-3.5 font-extrabold text-foreground">GH₵{Number(order.price).toFixed(2)}</td>
                         <td className="px-5 py-3.5">
                           <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold capitalize ${STATUS_COLORS[platformPhase(order)]}`}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold capitalize ${PAYMENT_STATUS_COLORS[paymentStatus] ?? "bg-muted text-foreground"}`}
                             data-testid={`status-order-${order.id}`}
                           >
-                            {STATUS_ICONS[platformPhase(order)]}
-                            {platformPhase(order)}
+                            {PAYMENT_STATUS_ICONS[paymentStatus] ?? <Clock className="w-3 h-3" />}
+                            {paymentStatus}
                           </span>
                         </td>
                         <td className="px-5 py-3.5">
-                          {del?.status ? (
-                            <span className="text-xs text-muted-foreground capitalize whitespace-nowrap">
-                              {del.status}
-                              {(del.date || del.time) ? ` · ${[del.date, del.time].filter(Boolean).join(" ")}` : ""}
+                          <div className="flex flex-col items-start gap-0.5">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold capitalize ${DELIVERY_STATUS_COLORS[deliveryState.key] ?? "bg-muted text-foreground"}`}
+                              data-testid={`delivery-order-${order.id}`}
+                            >
+                              {DELIVERY_STATUS_ICONS[deliveryState.key] ?? <Clock className="w-3 h-3" />}
+                              {deliveryState.label}
                             </span>
-                          ) : (
-                            <span className="text-xs text-muted-foreground/50">—</span>
-                          )}
+                            {(del?.date || del?.time) && (
+                              <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                                {[del.date, del.time].filter(Boolean).join(" ")}
+                              </span>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );

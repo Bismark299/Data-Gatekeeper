@@ -2123,7 +2123,7 @@ router.get("/admin/wallet-transactions", requireAdmin, async (req, res) => {
     return {
       key: t.key, ref: t.reference,
       userId: t.userId, userName: t.userName,
-      agentCode: t.depositCode ?? `BT-${String(t.userId).padStart(4, "0")}`,
+      agentCode: t.depositCode ?? String(t.userId).padStart(4, "0"),
       date: t.date.toISOString(),
       amount: t.amount,
       prevBalance: Math.round(bal.prev * 100) / 100,

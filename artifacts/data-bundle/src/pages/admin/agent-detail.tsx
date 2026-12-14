@@ -253,7 +253,7 @@ function AdminAgentDetailContent() {
   }
 
   const { user, wallet, stats, store } = profile;
-  const agentCode = user.depositCode ?? `BT-${String(user.id).padStart(4, "0")}`;
+  const agentCode = user.depositCode ?? String(user.id).padStart(4, "0");
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
