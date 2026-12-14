@@ -92,23 +92,23 @@ function MtnTransferContent() {
   const stats = statsQ.data;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50/60 to-background dark:from-amber-950/10">
+    <div className="min-h-screen bg-slate-50/70 dark:bg-background pb-12">
       {/* Header */}
-      <header className="border-b bg-[#FFC107] text-black">
+      <header className="bg-gradient-to-r from-[#FBBF24] via-[#F59E0B] to-[#E58E00] text-slate-950 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid place-items-center w-10 h-10 rounded-xl bg-black/10">
+            <span className="grid place-items-center w-11 h-11 rounded-2xl bg-slate-950 text-[#FACC15] shadow-sm">
               <ArrowLeftRight className="w-5 h-5" />
             </span>
             <div>
-              <h1 className="text-lg font-extrabold leading-tight">MTN Customer Transfer</h1>
-              <p className="text-xs font-medium text-black/70">Send airtime &amp; data between MTN lines</p>
+              <h1 className="text-lg sm:text-xl font-black leading-tight tracking-tight">MTN Customer Transfer</h1>
+              <p className="text-xs font-semibold text-slate-900/80">Send airtime &amp; data between MTN lines</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Button
               size="sm" variant="secondary"
-              className="bg-black/10 hover:bg-black/20 text-black border-0"
+              className="bg-slate-950/15 hover:bg-slate-950/25 text-slate-950 font-bold border-0 rounded-xl"
               onClick={() => testM.mutate()}
               disabled={testM.isPending}
             >
@@ -116,7 +116,7 @@ function MtnTransferContent() {
               <span className="hidden sm:inline ml-1.5">Test connection</span>
             </Button>
             <Link href="/admin">
-              <Button size="sm" variant="secondary" className="bg-black/10 hover:bg-black/20 text-black border-0">
+              <Button size="sm" variant="secondary" className="bg-slate-950 text-amber-300 hover:bg-slate-900 font-bold border-0 rounded-xl">
                 <ArrowLeft className="w-4 h-4" /> <span className="hidden sm:inline ml-1">Back</span>
               </Button>
             </Link>

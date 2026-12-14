@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navbar } from "@/components/Navbar";
+import { AnnouncementBar, WhatsAppFloat } from "@/components/AnnouncementBar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
@@ -21,9 +22,9 @@ const fmtDate = (date: string) => new Date(date).toLocaleString("en-GH", {
   day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
 });
 const statusTone: Record<Verification["status"], string> = {
-  pending: "bg-[#fff2d6] text-[#946414]",
-  verified: "bg-[#e2f3eb] text-[#28634a]",
-  rejected: "bg-[#fbe9e4] text-[#a24734]",
+  pending: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
+  verified: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
+  rejected: "bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300",
 };
 const normalizeNumbers = (value: string) => [...new Set(value
   .split(/[\n,;\t]+/)
@@ -117,82 +118,171 @@ export default function VerifyNumbersPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#f5f3ec] text-[#182c34]">
+    <div className="min-h-[100dvh] bg-slate-50/70 dark:bg-background text-foreground pb-16">
       <Navbar />
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-7 lg:pt-11">
-        <div className="mb-9 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#d8dfd9] bg-[#eaf0e9] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.15em] text-[#45685a]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#548268]" /> Agent workspace
+      <AnnouncementBar />
+      <main className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 lg:px-8 space-y-6">
+        {/* Hero */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1f3d] via-[#132952] to-[#0b172e] text-white p-6 sm:p-7 shadow-lg">
+          <div className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
+          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div>
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[.15em] text-amber-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> Agent workspace
+              </div>
+              <h1 className="font-black tracking-tight text-2xl sm:text-3xl">Number Verification</h1>
+              <p className="mt-1.5 max-w-xl text-xs sm:text-sm text-slate-300">
+                Send customer numbers to the team for a quick check. Every request stays tracked here with its latest status.
+              </p>
             </div>
-            <h1 className="font-semibold tracking-[-.045em] text-3xl sm:text-[42px]">Number verification</h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-[#687779]">Send customer numbers to the team for a quick check. Every request stays here, with its latest status.</p>
-          </div>
-          <div className="flex items-center gap-3 rounded-xl border border-[#e1dfd5] bg-[#fbfaf6] px-4 py-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#edf1e7] text-[#4b6955] font-bold">{user?.name?.charAt(0)?.toUpperCase() ?? "A"}</div>
-            <div><p className="text-[11px] uppercase tracking-wider text-[#8a9692]">Submitting as</p><p className="text-sm font-semibold">{user?.name ?? "Agent"}</p></div>
-          </div>
-        </div>
-        <div className="grid gap-5 lg:grid-cols-[1.12fr_.88fr]">
-          <section className="overflow-hidden rounded-2xl border border-[#e1dfd5] bg-[#fbfaf6] shadow-[0_12px_34px_rgba(33,52,44,.04)]">
-            <div className="flex items-start justify-between border-b border-[#eeece4] px-5 py-5 sm:px-7">
-              <div><div className="flex items-center gap-2 text-sm font-semibold"><Phone className="h-4 w-4 text-[#667d68]" /> New request</div><p className="mt-1 text-xs text-[#87918e]">Add one number per line, or separate with commas.</p></div>
-              <div className="rounded-lg bg-[#f0efe7] px-2.5 py-1.5 font-mono text-xs text-[#6d7874]">GH · {numbers.length}</div>
+            <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xs px-4 py-3 shrink-0">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 text-slate-950 font-black">
+                {user?.name?.charAt(0)?.toUpperCase() ?? "A"}
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Submitting as</p>
+                <p className="text-sm font-bold text-white">{user?.name ?? "Agent"}</p>
+              </div>
             </div>
-            <div className="p-5 sm:p-7">
-              <label htmlFor="number-list" className="mb-2 block text-xs font-bold uppercase tracking-[.12em] text-[#707e79]">Phone numbers</label>
-              <textarea id="number-list" value={input} onChange={event => setInput(event.target.value)} placeholder={"024 123 4567\n055 987 6543"} rows={7} className="w-full resize-y rounded-xl border border-[#dfe3dc] bg-[#f7f7f1] px-4 py-3 font-mono text-sm leading-7 text-[#263c3e] outline-none transition focus:border-[#66816c] focus:ring-2 focus:ring-[#66816c]/15" aria-describedby="number-help" />
-              <div id="number-help" className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-[#929b95]"><span>Numbers are sent securely to your admin team.</span><span>{numbers.length} unique {numbers.length === 1 ? "number" : "numbers"}</span></div>
+          </div>
+        </section>
+
+        <div className="grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
+          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+            <div className="flex items-start justify-between border-b border-border px-5 py-4 sm:px-6">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <Phone className="h-4 w-4 text-primary" /> New Request
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">Add one number per line, or separate with commas.</p>
+              </div>
+              <div className="rounded-lg bg-muted px-2.5 py-1 font-mono text-xs font-bold text-foreground">GH · {numbers.length}</div>
+            </div>
+            <div className="p-5 sm:p-6">
+              <label htmlFor="number-list" className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Phone numbers</label>
+              <textarea
+                id="number-list"
+                value={input}
+                onChange={event => setInput(event.target.value)}
+                placeholder={"024 123 4567\n055 987 6543"}
+                rows={7}
+                className="w-full resize-y rounded-xl border border-border bg-muted/40 px-4 py-3 font-mono text-sm leading-7 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
+                aria-describedby="number-help"
+              />
+              <div id="number-help" className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                <span>Numbers are sent securely to your admin team.</span>
+                <span className="font-semibold text-foreground">{numbers.length} unique {numbers.length === 1 ? "number" : "numbers"}</span>
+              </div>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.tsv" className="sr-only" aria-label="Choose Excel workbook or CSV file" onChange={event => void onFile(event.target.files?.[0])} />
-                <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} className="h-11 justify-center gap-2 border-[#d8ded6] bg-transparent text-[#425954] hover:bg-[#f0f2eb]"><Upload className="h-4 w-4" /> Import workbook</Button>
-                <span className="min-w-0 flex-1 truncate text-xs text-[#89948e]" title={selectedFile?.name}>{selectedFile ? `${selectedFile.name} · selected` : "Excel or CSV · paste workbook column if needed"}</span>
-                <Button type="button" disabled={numbers.length === 0 || submitting} onClick={() => void submit()} className="h-11 gap-2 bg-[#234c3d] px-5 text-[#f8f6ed] hover:bg-[#193d31] disabled:opacity-45">
-                  {submitting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />} Send for review
+                <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} className="h-11 justify-center gap-2 rounded-xl font-semibold">
+                  <Upload className="h-4 w-4" /> Import workbook
+                </Button>
+                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={selectedFile?.name}>
+                  {selectedFile ? `${selectedFile.name} · selected` : "Excel (.xlsx/.xls) or CSV supported"}
+                </span>
+                <Button type="button" disabled={numbers.length === 0 || submitting} onClick={() => void submit()} className="h-11 gap-2 rounded-xl bg-[#0f1f3d] hover:bg-[#162b52] px-5 text-white font-bold disabled:opacity-45">
+                  {submitting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4 text-amber-400" />} Send for review
                 </Button>
               </div>
             </div>
-            <div className="flex items-center gap-3 border-t border-[#eeece4] bg-[#f6f5ef] px-5 py-4 sm:px-7">
-              <FileSpreadsheet className="h-4 w-4 shrink-0 text-[#83917e]" />
-              <p className="text-xs leading-5 text-[#75827d]">CSV/TSV files are read automatically. For Excel workbooks, choose your file and paste the phone-number column above.</p>
+            <div className="flex items-center gap-3 border-t border-border bg-muted/30 px-5 py-3.5 sm:px-6">
+              <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-600" />
+              <p className="text-xs leading-5 text-muted-foreground">Excel workbooks and CSV/TSV files are parsed automatically — review the numbers above before submitting.</p>
             </div>
           </section>
-          <aside className="rounded-2xl bg-[#214638] p-6 text-[#f4f2e8] sm:p-7">
-            <div className="flex items-center justify-between">
-              <div><div className="text-[11px] font-bold uppercase tracking-[.16em] text-[#b8c9b8]">Your activity</div><div className="mt-1 text-sm text-[#dce4d8]">A clear view of every request.</div></div>
-              <ClipboardList className="h-5 w-5 text-[#d7c77a]" />
+
+          <aside className="rounded-2xl bg-gradient-to-br from-[#0f1f3d] to-[#162e5c] p-6 text-white sm:p-7 shadow-md flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-[.16em] text-amber-300">Your activity</div>
+                  <div className="mt-1 text-sm text-slate-300">Live summary of your submissions.</div>
+                </div>
+                <ClipboardList className="h-5 w-5 text-amber-400" />
+              </div>
+              <div className="mt-7 grid grid-cols-3 gap-2.5">
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 text-center">
+                  <p className="font-mono text-2xl font-black text-amber-300">{counts.pending}</p>
+                  <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">Pending</p>
+                </div>
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 text-center">
+                  <p className="font-mono text-2xl font-black text-emerald-300">{counts.verified}</p>
+                  <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">Verified</p>
+                </div>
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 text-center">
+                  <p className="font-mono text-2xl font-black text-rose-300">{counts.rejected}</p>
+                  <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">Rejected</p>
+                </div>
+              </div>
             </div>
-            <div className="mt-8 grid grid-cols-3 divide-x divide-white/15">
-              {[["pending", counts.pending], ["verified", counts.verified], ["rejected", counts.rejected]].map(([label, count]) => (
-                <div key={String(label)} className="px-3 first:pl-0"><p className="font-mono text-2xl font-semibold">{count}</p><p className="mt-1 text-[10px] uppercase tracking-[.14em] text-[#b9c8bb]">{label}</p></div>
-              ))}
-            </div>
-            <div className="mt-8 border-t border-white/15 pt-5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#e4ddaf]"><Clock3 className="h-4 w-4" /> What happens next?</div>
-              <p className="mt-2 text-xs leading-5 text-[#c5d2c7]">Your admin reviews each number. Once checked, the result and any note will appear in your submission history.</p>
+            <div className="mt-7 border-t border-white/15 pt-5">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
+                <Clock3 className="h-4 w-4" /> What happens next?
+              </div>
+              <p className="mt-2 text-xs leading-5 text-slate-300">
+                Your admin reviews each number. Once checked, the result and any note appear in your submission history below.
+              </p>
             </div>
           </aside>
         </div>
 
-        <section className="mt-10">
-          <div className="mb-4 flex items-end justify-between">
-            <div><p className="text-[11px] font-bold uppercase tracking-[.16em] text-[#788680]">Record book</p><h2 className="mt-1 text-xl font-semibold tracking-tight">Submission history</h2></div>
-            <span className="font-mono text-xs text-[#88918b]">{data?.length ?? 0} records</span>
+        <section className="pt-2">
+          <div className="mb-3 flex items-end justify-between">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[.16em] text-muted-foreground">Record book</p>
+              <h2 className="mt-0.5 text-xl font-black tracking-tight text-foreground">Submission History</h2>
+            </div>
+            <span className="font-mono text-xs text-muted-foreground">{data?.length ?? 0} records</span>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-[#e1dfd5] bg-[#fbfaf6]">
-            {isLoading ? <div className="space-y-3 p-5" aria-label="Loading history">{[1, 2, 3].map(i => <div key={i} className="h-14 animate-pulse rounded-lg bg-[#efefe8]" />)}</div>
-            : isError ? <div className="p-10 text-center"><p className="font-semibold">History did not load.</p><p className="mt-1 text-sm text-[#7b8780]">Check your connection, then try again.</p><Button variant="outline" onClick={() => void refetch()} className="mt-4">Try again</Button></div>
-            : !data?.length ? <div className="px-5 py-14 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#eef0e8] text-[#74836f]"><BadgeCheck className="h-5 w-5" /></div><h3 className="mt-4 font-semibold">No requests yet</h3><p className="mt-1 text-sm text-[#818d85]">Numbers you send for review will show up here.</p></div>
-            : <div className="divide-y divide-[#eeece4]">
-              {data.map(item => <div key={item.id} className="grid gap-2 px-5 py-4 sm:grid-cols-[1fr_1fr_auto] sm:items-center sm:px-6">
-                <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eef1e9] text-[#61745e]"><Phone className="h-4 w-4" /></div><div><p className="font-mono text-sm font-semibold">{item.phoneNumber}</p><p className="mt-0.5 text-xs text-[#919b94]">Request #{item.id}</p></div></div>
-                <div><p className="text-xs text-[#6f7d76]">{fmtDate(item.submittedAt)}</p>{item.note && <p className="mt-1 text-xs text-[#9a7950]">{item.note}</p>}</div>
-                <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${statusTone[item.status]}`}>{item.status === "verified" ? <Check className="h-3 w-3" /> : item.status === "rejected" ? <X className="h-3 w-3" /> : <Clock3 className="h-3 w-3" />}{item.status}</span>
-              </div>)}
-            </div>}
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+            {isLoading ? (
+              <div className="space-y-3 p-5" aria-label="Loading history">
+                {[1, 2, 3].map(i => <div key={i} className="h-14 animate-pulse rounded-xl bg-muted" />)}
+              </div>
+            ) : isError ? (
+              <div className="p-10 text-center">
+                <p className="font-bold text-foreground">History did not load.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Check your connection, then try again.</p>
+                <Button variant="outline" onClick={() => void refetch()} className="mt-4">Try again</Button>
+              </div>
+            ) : !data?.length ? (
+              <div className="px-5 py-14 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+                  <BadgeCheck className="h-5 w-5" />
+                </div>
+                <h3 className="mt-4 font-bold text-foreground">No requests yet</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Numbers you send for review will show up here.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {data.map(item => (
+                  <div key={item.id} className="grid gap-2 px-5 py-4 sm:grid-cols-[1fr_1fr_auto] sm:items-center sm:px-6 hover:bg-muted/30 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <Phone className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="font-mono text-sm font-bold text-foreground">{item.phoneNumber}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">Request #{item.id}</p>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">{fmtDate(item.submittedAt)}</p>
+                      {item.note && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">{item.note}</p>}
+                    </div>
+                    <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold capitalize ${statusTone[item.status]}`}>
+                      {item.status === "verified" ? <Check className="h-3 w-3" /> : item.status === "rejected" ? <X className="h-3 w-3" /> : <Clock3 className="h-3 w-3" />}
+                      {item.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </main>
+      <WhatsAppFloat />
     </div>
   );
 }

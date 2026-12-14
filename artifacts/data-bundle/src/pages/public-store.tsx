@@ -371,78 +371,84 @@ export default function PublicStorePage() {
   );
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Store Banner */}
-      <div className={`${storeTheme.bannerGradient} relative overflow-hidden`}>
-        <div className="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-white/10" />
-        <div className="absolute -bottom-12 -left-12 w-40 h-40 rounded-full bg-black/10" />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
+    <div className="min-h-screen bg-slate-50/70 dark:bg-background pb-12">
+      {/* Storefront Hero Banner */}
+      <div className={`${storeTheme.bannerGradient} relative overflow-hidden shadow-lg`}>
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-black/15 blur-2xl" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-center sm:items-end gap-6">
-          <div className="w-20 h-20 rounded-3xl bg-black/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shrink-0 shadow-lg">
-            <ShoppingBag className={`w-10 h-10 ${storeTheme.bannerText} opacity-90`} />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 flex flex-col sm:flex-row items-center sm:items-end gap-6">
+          <div className="w-20 h-20 rounded-3xl bg-white/20 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0 shadow-lg">
+            <ShoppingBag className={`w-10 h-10 ${storeTheme.bannerText}`} />
           </div>
-          <div className="text-center sm:text-left flex-1">
-            <div className={`text-xs font-bold uppercase tracking-[0.2em] ${storeTheme.bannerText} opacity-70 mb-1`}>Official Data Store</div>
-            <h1 className={`text-4xl font-black ${storeTheme.bannerText} leading-tight`} style={{ textShadow: "0 2px 12px rgba(0,0,0,0.15)" }}>
+          <div className="text-center sm:text-left flex-1 min-w-0">
+            <div className={`inline-flex items-center gap-1.5 rounded-full bg-black/15 backdrop-blur-xs border border-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] ${storeTheme.bannerText} mb-2.5`}>
+              <span className={`w-2 h-2 rounded-full ${storeTheme.dot} animate-pulse`} />
+              Verified DataBundle Storefront
+            </div>
+            <h1 className={`text-3xl sm:text-4xl font-black tracking-tight ${storeTheme.bannerText} leading-tight`}>
               {data.store.name}
             </h1>
             {data.store.description && (
-              <p className={`${storeTheme.bannerText} opacity-80 mt-2 max-w-md`}>{data.store.description}</p>
+              <p className={`${storeTheme.bannerText} opacity-85 text-sm sm:text-base mt-2 max-w-xl`}>{data.store.description}</p>
             )}
           </div>
-          <div className="px-4 py-2 rounded-xl bg-black/15 backdrop-blur-sm border border-white/20 flex items-center gap-2 shrink-0">
-            <div className={`w-2 h-2 rounded-full ${storeTheme.dot} animate-pulse`} />
-            <span className={`text-xs font-semibold ${storeTheme.bannerText}`}>
-              {data.bundles.length} bundle{data.bundles.length !== 1 ? "s" : ""} available
+          <div className="px-4 py-2.5 rounded-2xl bg-black/20 backdrop-blur-xs border border-white/20 flex items-center gap-2.5 shrink-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className={`text-xs font-bold ${storeTheme.bannerText}`}>
+              {data.bundles.length} bundle{data.bundles.length !== 1 ? "s" : ""} in stock
             </span>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* How it works */}
-        <div className={`mb-6 rounded-2xl border px-5 py-4 flex flex-wrap gap-4 items-center ${storeTheme.accentLight} ${storeTheme.accentBorder}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        {/* How it works — clean step bar */}
+        <div className="bg-card border border-border rounded-2xl px-5 py-4 shadow-xs grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { n: "1", t: "Pick a bundle" },
-            { n: "2", t: "Enter your details" },
-            { n: "3", t: "Pay via Paystack" },
-            { n: "4", t: "Bundle activated instantly" },
-          ].map((s, i, arr) => (
-            <div key={s.n} className="flex items-center gap-2">
-              <span className={`w-6 h-6 rounded-full ${storeTheme.stepBg} ${storeTheme.stepText} text-xs font-bold flex items-center justify-center shrink-0`}>{s.n}</span>
-              <span className="text-sm font-medium text-foreground">{s.t}</span>
-              {i < arr.length - 1 && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground hidden sm:block" />}
+            { n: "1", t: "Pick a bundle", sub: "Choose your network & GB" },
+            { n: "2", t: "Enter your number", sub: "10-digit Ghana line" },
+            { n: "3", t: "Pay via Paystack", sub: "MoMo or Card checkout" },
+            { n: "4", t: "Fast activation", sub: "Track live below anytime" },
+          ].map((s) => (
+            <div key={s.n} className="flex items-center gap-3">
+              <span className={`w-8 h-8 rounded-xl ${storeTheme.stepBg} ${storeTheme.stepText} text-xs font-black flex items-center justify-center shrink-0 shadow-xs`}>{s.n}</span>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-bold text-foreground truncate">{s.t}</div>
+                <div className="text-[11px] text-muted-foreground truncate">{s.sub}</div>
+              </div>
             </div>
           ))}
         </div>
 
-        {/* Network selector */}
+        {/* Network selector pills */}
         {networks.length > 1 && (
-          <div className="flex justify-center gap-2 mb-6 flex-wrap">
-            {/* All Networks tab */}
-            <button
-              onClick={() => setActiveNetwork(null)}
-              className={`network-tab px-4 sm:px-6 py-2 rounded-lg font-medium transition text-sm sm:text-base ${
-                activeNetwork === null ? "" : "bg-gray-700 text-gray-400 hover:opacity-90"
-              }`}
-              style={activeNetwork === null ? { backgroundColor: "#334155", color: "#fff", fontWeight: 600 } : undefined}
-            >
-              All
-            </button>
-            {networks.map(net => {
-              const isActive = activeNetwork === net;
-              return (
-                <button key={net} onClick={() => setActiveNetwork(net)}
-                  className={`network-tab px-4 sm:px-6 py-2 rounded-lg font-medium transition text-sm sm:text-base ${
-                    isActive ? "" : "bg-gray-700 text-gray-400 hover:opacity-90"
-                  }`}
-                  style={isActive ? NETWORK_TAB_ACTIVE[net] : undefined}
-                >
-                  {NETWORK_LABELS[net] ?? net}
-                </button>
-              );
-            })}
+          <div className="flex justify-center">
+            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 bg-card border border-border rounded-2xl p-1.5 shadow-xs">
+              <button
+                onClick={() => setActiveNetwork(null)}
+                className={`network-tab px-4 sm:px-5 py-2 rounded-xl font-bold transition-all text-sm cursor-pointer ${
+                  activeNetwork === null
+                    ? "bg-[#0f1f3d] text-white shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                }`}
+              >
+                All ({data.bundles.length})
+              </button>
+              {networks.map(net => {
+                const isActive = activeNetwork === net;
+                return (
+                  <button key={net} onClick={() => setActiveNetwork(net)}
+                    className={`network-tab px-4 sm:px-5 py-2 rounded-xl font-bold transition-all text-sm cursor-pointer ${
+                      isActive ? "shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                    }`}
+                    style={isActive ? NETWORK_TAB_ACTIVE[net] : undefined}
+                  >
+                    {NETWORK_LABELS[net] ?? net}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -471,19 +477,21 @@ export default function PublicStorePage() {
         )}
 
         {/* Track My Order */}
-        <div className="mt-10">
-          <div className="bg-card border border-border rounded-2xl overflow-hidden">
-            <div className={`px-5 py-4 border-b border-border flex items-center gap-3 ${storeTheme.accentLight} ${storeTheme.accentBorder}`}>
-              <PackageSearch className="w-5 h-5 text-muted-foreground" />
+        <div className="pt-4">
+          <div className="bg-card border border-border rounded-3xl overflow-hidden shadow-xs">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#0f1f3d] to-[#172f5c] text-white flex items-center gap-3">
+              <span className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/30 text-amber-300 flex items-center justify-center shrink-0">
+                <PackageSearch className="w-5 h-5" />
+              </span>
               <div>
-                <h3 className="font-bold text-foreground">Track My Order</h3>
-                <p className="text-xs text-muted-foreground">Enter the phone number you used to buy to see your orders</p>
+                <h3 className="font-bold text-base">Track My Order</h3>
+                <p className="text-xs text-slate-300">Enter the phone number you used to buy to check live delivery status</p>
               </div>
             </div>
-            <div className="p-5 space-y-4">
+            <div className="p-5 sm:p-6 space-y-4">
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     type="tel"
                     inputMode="numeric"
@@ -492,11 +500,11 @@ export default function PublicStorePage() {
                     value={trackPhone}
                     onChange={e => { setTrackPhone(e.target.value.replace(/\D/g, "").slice(0, 10)); setTrackedOrders(null); setTrackError(""); }}
                     onKeyDown={e => e.key === "Enter" && handleTrack()}
-                    className="pl-9 h-10"
+                    className="pl-10 h-11 rounded-xl font-mono"
                   />
                 </div>
-                <Button onClick={handleTrack} disabled={trackLoading || trackPhone.trim().length < 7} className="gap-2 shrink-0">
-                  {trackLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                <Button onClick={handleTrack} disabled={trackLoading || trackPhone.trim().length < 7} className="h-11 px-5 rounded-xl bg-[#0f1f3d] hover:bg-[#162b52] text-white font-bold gap-2 shrink-0">
+                  {trackLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4 text-amber-400" />}
                   {trackLoading ? "Searching…" : "Track"}
                 </Button>
               </div>

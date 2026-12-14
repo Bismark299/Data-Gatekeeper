@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useListBundles, useGetWalletBalance, usePurchaseBundle, useGetOrder, getGetWalletBalanceQueryKey, getGetOrderQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navbar } from "@/components/Navbar";
+import { AnnouncementBar, WhatsAppFloat } from "@/components/AnnouncementBar";
 import { BundleCard, BundleCardMini, NETWORK_STYLES, NETWORK_LABELS, type NetworkKey } from "@/components/BundleCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -306,37 +307,54 @@ export default function Shop() {
   const activeStyle = NETWORK_STYLES[activeNetwork] ?? NETWORK_STYLES.mtn;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-slate-50/70 dark:bg-background pb-16">
       <Navbar />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <AnnouncementBar />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground flex items-center gap-2.5">
-              <ShoppingBag className="w-8 h-8 text-primary" /> Instant Shop
-            </h1>
-            <p className="text-muted-foreground mt-1">Buy instantly — deducted from your wallet</p>
-          </div>
-          {isAuthenticated && (
-            <Link href="/wallet">
-              <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/10 hover:bg-primary/15 transition-colors cursor-pointer">
-                <Wallet className="w-4 h-4 text-primary" />
-                <div>
-                  <div className="text-xs text-muted-foreground">Wallet Balance</div>
-                  <div className="font-bold text-primary">GH₵{walletBalance.toFixed(2)}</div>
-                </div>
+        {/* Deep-Navy Instant Shop Hero */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1f3d] via-[#132952] to-[#0b172e] text-white shadow-lg">
+          <div className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-amber-400/20 blur-3xl" />
+          <div className="pointer-events-none absolute -left-10 -bottom-16 h-44 w-44 rounded-full bg-emerald-400/10 blur-3xl" />
+
+          <div className="relative p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center shadow-md shrink-0">
+                <Zap className="w-7 h-7" />
               </div>
-            </Link>
-          )}
-        </div>
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  1-Tap Wallet Checkout
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Instant Shop</h1>
+                <p className="text-xs sm:text-sm text-slate-300 mt-0.5">Pick any bundle, enter a phone number, and track activation live.</p>
+              </div>
+            </div>
+
+            {isAuthenticated && (
+              <Link href="/wallet">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer shrink-0">
+                  <span className="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
+                    <Wallet className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Wallet Balance</div>
+                    <div className="text-lg font-black text-white">GH₵{walletBalance.toFixed(2)}</div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-amber-300 ml-1" />
+                </div>
+              </Link>
+            )}
+          </div>
+        </section>
 
         {/* Order Status */}
         {completedOrder && selected && (
-          <div className="mb-8 max-w-md mx-auto">
+          <div className="max-w-md mx-auto">
             <div className="mb-4 flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <h2 className="font-bold text-foreground">Order Status</h2>
+              <h2 className="font-bold text-foreground">Live Order Status</h2>
             </div>
             <OrderStatusCard
               orderId={completedOrder.id} bundle={selected}
@@ -349,23 +367,22 @@ export default function Shop() {
         {!completedOrder && (
           <>
             {/* How it works */}
-            <div className="mb-6 rounded-2xl bg-primary/5 border border-primary/10 px-5 py-4 flex flex-wrap gap-4 items-center">
+            <div className="rounded-2xl bg-card border border-border px-5 py-4 shadow-xs grid grid-cols-2 lg:grid-cols-4 gap-3">
               {[
                 { n: "1", t: "Pick a bundle" },
                 { n: "2", t: "Enter your phone" },
                 { n: "3", t: "Wallet charged instantly" },
                 { n: "4", t: "Track activation live" },
-              ].map((s, i, arr) => (
-                <div key={s.n} className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">{s.n}</span>
-                  <span className="text-sm font-medium text-foreground">{s.t}</span>
-                  {i < arr.length - 1 && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground hidden sm:block" />}
+              ].map((s) => (
+                <div key={s.n} className="flex items-center gap-2.5">
+                  <span className="w-7 h-7 rounded-xl bg-[#0f1f3d] text-amber-400 text-xs font-black flex items-center justify-center shrink-0">{s.n}</span>
+                  <span className="text-xs sm:text-sm font-semibold text-foreground">{s.t}</span>
                 </div>
               ))}
             </div>
 
-            {/* Network tabs */}
-            <div className="flex flex-wrap gap-2 mb-6">
+            {/* Network pill tabs */}
+            <div className="inline-flex flex-wrap items-center gap-1.5 bg-card border border-border rounded-2xl p-1.5 shadow-xs">
               {NETWORK_TABS.map(({ key, dot }) => {
                 const style = NETWORK_STYLES[key];
                 const isActive = activeNetwork === key;
@@ -374,13 +391,13 @@ export default function Shop() {
                     key={key}
                     onClick={() => setActiveNetwork(key)}
                     data-testid={`tab-${key}`}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm border-2 transition-all ${
+                    className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl font-bold text-sm transition-all cursor-pointer ${
                       isActive
-                        ? `border-transparent ${style.gradient} ${style.text} shadow-md`
-                        : "border-border bg-background text-muted-foreground hover:border-primary/40"
+                        ? `${style.gradient} ${style.text} shadow-sm`
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
                     }`}
                   >
-                    <span className={`w-2.5 h-2.5 rounded-full ${dot}`} />
+                    {!isActive && <span className={`w-2 h-2 rounded-full ${dot}`} />}
                     {NETWORK_LABELS[key]}
                   </button>
                 );
@@ -437,6 +454,7 @@ export default function Shop() {
         walletBalance={walletBalance} onClose={() => setDialogOpen(false)}
         onSuccess={handleSuccess}
       />
+      <WhatsAppFloat />
     </div>
   );
 }

@@ -64,33 +64,34 @@ function StatCard({
 }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border p-5 flex flex-col gap-3
-        ${accent ? "bg-primary text-primary-foreground border-primary/50" : "bg-card border-border"}`}
+      className={`relative overflow-hidden rounded-2xl border p-5 flex flex-col gap-3 shadow-xs transition-shadow hover:shadow-sm
+        ${accent ? "bg-gradient-to-br from-[#0f1f3d] via-[#132952] to-[#0b172e] text-white border-[#1b3566]" : "bg-card border-border"}`}
       data-testid={`stat-${label.toLowerCase().replace(/\s+/g, "-")}`}
     >
-      <div className="flex items-center justify-between">
-        <span className={`text-xs font-semibold uppercase tracking-widest ${accent ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+      {accent && <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-400/20 blur-2xl" />}
+      <div className="relative flex items-center justify-between">
+        <span className={`text-xs font-bold uppercase tracking-widest ${accent ? "text-amber-300" : "text-muted-foreground"}`}>
           {label}
         </span>
-        <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${accent ? "bg-white/15" : bgClass}`}>
-          <Icon className={`w-4 h-4 ${accent ? "text-primary-foreground" : colorClass}`} />
+        <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${accent ? "bg-amber-400/20" : bgClass}`}>
+          <Icon className={`w-4 h-4 ${accent ? "text-amber-300" : colorClass}`} />
         </div>
       </div>
-      <div>
-        <div className={`text-3xl font-extrabold tracking-tight ${accent ? "text-primary-foreground" : "text-foreground"}`}>
+      <div className="relative">
+        <div className={`text-3xl font-black tracking-tight ${accent ? "text-white" : "text-foreground"}`}>
           {value}
         </div>
         {moneyValue && (
-          <div className={`text-sm font-bold mt-0.5 ${accent ? "text-primary-foreground/80" : "text-emerald-600 dark:text-emerald-400"}`}>
+          <div className={`text-sm font-bold mt-0.5 ${accent ? "text-emerald-300" : "text-emerald-600 dark:text-emerald-400"}`}>
             {moneyValue}
             {dataValue && (
-              <span className={`ml-2 ${accent ? "text-primary-foreground/70" : "text-sky-600 dark:text-sky-400"}`}>
+              <span className={`ml-2 ${accent ? "text-slate-300" : "text-sky-600 dark:text-sky-400"}`}>
                 · {dataValue}
               </span>
             )}
           </div>
         )}
-        <div className={`text-xs mt-1 flex items-center gap-1.5 ${accent ? "text-primary-foreground/60" : "text-muted-foreground"}`}>
+        <div className={`text-xs mt-1 flex items-center gap-1.5 ${accent ? "text-slate-300" : "text-muted-foreground"}`}>
           {pulse && (
             <span className="relative flex h-2 w-2 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
@@ -490,7 +491,7 @@ function AdminDashboardContent() {
 
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="flex h-screen bg-slate-50/70 dark:bg-background overflow-hidden">
       <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
